@@ -1,4 +1,4 @@
-// The one door to Colson's saved Xeno progress (same rules as stomp/save.js): every localStorage read and write in Xeno
+// The one door to Colson's saved Xeno progress: every localStorage read and write in Xeno
 // goes through here, so a change can't quietly wipe his creature.
 //   import { Save } from './save.js';   Save.json('pet', null)   Save.set('pet', {...})
 // Rules for changing saved data:
@@ -8,7 +8,7 @@
 //   - Test flags must not write saves: any flag in TEST_FLAGS turns every write off.
 //   - Dev mode (?dev=1, dev.js) plays on a second set of keys, 'xeno-dev:...', so it can write as much as it likes. Only Real at the
 //     bottom reaches Colson's own save from there.
-// The hub page (../index.html) reads 'xeno:pet' directly to show his creature's stage on its tile.
+// The hub page (hyphen8d.github.io/xr/, same origin) reads 'xeno:pet' directly to show his creature's stage on its tile.
 export const KEYS = {
   pet: 'xeno:pet',     // { born: ms, stage: 1-4, together: days that counted (care.js), counted: 'YYYY-MM-DD' the last one, light: { food, left: 0-1 } | null, bud: 0-2 fetches of light in the crystal on its tail, budOf: its food, foundOn: 'YYYY-MM-DD', roseOn: same, for the heart crystal (heart.js), digOn + digs: that day's finds (dig.js), crystals, jar: 'ybh...' what each one that is left looks like (jar.js), meals: ['gold' | 'blue' | 'pink', ...] last 10, fav: zone, favFound, fetches, day: 'YYYY-MM-DD', days, dayPet, dayFetch, seen: ms }. points, belly and bellyAt are left over from schema 1
   hints: 'xeno:hints', // { name: true } hints he has already followed, so they don't come back, and names he was told (words.js): 'word-crystal'
@@ -38,7 +38,7 @@ const SCHEMA_KEY = DEV ? 'xeno-dev:schema' : 'xeno:schema', BACKUP_KEY = DEV ? '
   },
 };
 const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
-const full = (n) => { const k = KEYS[n]; if (!k) console.error(`xeno/save.js: unknown save key "${n}" (add it to KEYS)`); return k; };
+const full = (n) => { const k = KEYS[n]; if (!k) console.error(`save.js: unknown save key "${n}" (add it to KEYS)`); return k; };
 export const Save = {
   testing,
   json(n, fallback = null) { const k = full(n); if (!k || !ls) return fallback; try { const v = ls.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
@@ -52,7 +52,7 @@ function migrate() {
     if (Object.keys(data).length) ls.setItem(BACKUP_KEY, JSON.stringify({ schema: from, at: new Date().toISOString(), data }));
     for (let n = from + 1; n <= SCHEMA; n++) MIGRATE[n]?.();
     ls.setItem(SCHEMA_KEY, String(SCHEMA));
-  } catch (e) { console.error('xeno/save.js: migration failed, old save left as it was', e); }
+  } catch (e) { console.error('save.js: migration failed, old save left as it was', e); }
 }
 migrate();
 

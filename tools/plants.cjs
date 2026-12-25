@@ -1,5 +1,5 @@
 // Checks that nothing growing in Xeno's room pokes through a wall, a rib, the nest, a cushion or another plant, also while it sways:
-//   node tools/xenoplants.cjs      (needs Playwright, like smoke.cjs; about ten seconds) lists every clash and fails if there is one
+//   node tools/plants.cjs      (needs Playwright, like smoke.cjs; about ten seconds) lists every clash and fails if there is one
 // It builds the real room in the page, with marks added to ship.js and shiptree.js on the way in to tell which triangle belongs to what.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const root = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp' };
@@ -25,9 +25,9 @@ function clashes() { // runs in the page
   return { count: all.length, found };
 }
 (async () => {
-  const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { const marks = !e && f.includes('xeno') && MARKS[path.basename(f)]; if (marks) { d = d.toString(); for (const [at, put] of marks) { if (!d.includes(at)) { console.log(`${path.basename(f)} no longer has "${at}": update MARKS`); process.exit(1); } d = d.replace(at, () => put + at); } } r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
+  const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { const marks = !e && MARKS[path.basename(f)]; if (marks) { d = d.toString(); for (const [at, put] of marks) { if (!d.includes(at)) { console.log(`${path.basename(f)} no longer has "${at}": update MARKS`); process.exit(1); } d = d.replace(at, () => put + at); } } r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: 200, height: 200 } });
-  await page.goto(`http://localhost:${srv.address().port}/xeno/?stage=1`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.__xeno?.ready, null, { timeout: 120000 }); await page.evaluate(() => __xeno.renderer.setAnimationLoop(null));
+  await page.goto(`http://localhost:${srv.address().port}/?stage=1`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.__xeno?.ready, null, { timeout: 120000 }); await page.evaluate(() => __xeno.renderer.setAnimationLoop(null));
   const { count, found } = await page.evaluate(clashes), list = Object.entries(found); for (const [what, f] of list) console.log(`✗ ${what}: ${f.n} places, near ${f.at.join(', ')}`); console.log(list.length ? `${list.length} clashes` : `✓ nothing pokes through anything (${count} triangles)`);
   await browser.close(); srv.close(); process.exit(list.length ? 1 : 0);
 })();

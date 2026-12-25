@@ -6,9 +6,9 @@
 <title>Xeno</title>
 <meta name="theme-color" content="#0c0a24">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 6C74 6 88 40 88 60A38 34 0 0 1 12 60C12 40 26 6 50 6Z' fill='%23352a78' stroke='%23111' stroke-width='5'/><circle cx='38' cy='56' r='11' fill='%234dffd2'/><circle cx='64' cy='44' r='7' fill='%234dffd2'/><circle cx='62' cy='72' r='6' fill='%234dffd2'/></svg>">
-<link rel="preload" href="../assets/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  @font-face { font-family: "Lilita One"; src: url("../assets/lilita-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Lilita One"; src: url("assets/lilita-one.woff2") format("woff2"); font-display: swap; }
   :root { --teal: #4dffd2; --lilac: #cfc8ff; --gold: #ffcf87; --ink: #0c0a24; --night: rgba(14,12,44,.88); --gem: #7fe8ff; } /* the same as COLORS in ui.js */
   * { box-sizing: border-box; } [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0a24; color: #eafffa; font-family: "Lilita One", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -54,7 +54,7 @@
     .pic { height: 150px; aspect-ratio: auto; } .help h2 { margin: 10px 0 4px; font-size: 26px; } .help p { min-height: 44px; font-size: 17px; line-height: 22px; } .dots { margin: 6px 0 0; } .help.now p { min-height: 0; } .help.now .pic { height: 104px; aspect-ratio: auto; } .sheet .grow { margin: 2px 0; min-height: 0; } .sheet .next { font-size: 26px; } .sheet li { margin: 3px 0; } .sheet .home button { margin-top: 6px; } .live { margin-top: 7px; padding: 5px 12px 6px; font-size: 14px; } .live b { font-size: 17px; } }
   @media (max-width: 720px) { #go { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 32px); } #start { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 32px); } } /* room for the version label under the buttons */
 </style>
-<script type="importmap">{ "imports": { "three": "../stomp/lib/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./lib/three/three.module.js" } }</script>
 </head>
 <body>
 <div id="start">

@@ -1,8 +1,8 @@
 // Takes the pictures on Xeno's Help cards, in the game itself. Run it again when the look of things changes:
-//   node tools/xenohelp.cjs [card,card,...]      writes xeno/help/<card>.webp (needs Playwright, like smoke.cjs)
+//   node tools/helpcards.cjs [card,card,...]      writes help/<card>.webp (needs Playwright, like smoke.cjs)
 // Only the two small sizes are ever shown, so a card never gives away what Xeno grows into.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
-const root = path.resolve(__dirname, '..'), out = path.join(root, 'xeno/help'), W = 800, H = 480, only = process.argv[2]?.split(',');
+const root = path.resolve(__dirname, '..'), out = path.join(root, 'help'), W = 800, H = 480, only = process.argv[2]?.split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 // In each shot: run(seconds, until) plays the game, near(name) brings a station beside him, hand(i, p, squeeze) puts a hand at p, cam(from, to, fov) is where the picture is taken from.
 const SHOTS = {
@@ -31,7 +31,7 @@ const SHOTS = {
     const p = await browser.newPage(), u = await p.evaluate(async ([a, b, W, H]) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (const [i, s] of [a, b].entries()) { const m = new Image(); m.src = s; await m.decode(); g.drawImage(m, W / 4, 0, W / 2, H, i * W / 2, 0, W / 2, H); } g.fillStyle = '#4dffd2'; g.fillRect(W / 2 - 3, 0, 6, H); return c.toDataURL('image/webp', 0.82); }, [a, b, W, H]); await p.close(); return u;
   };
   await Promise.all([0, 1, 2].map(async () => { for (let s; (s = todo.shift());) {
-    const [name, [url, fn, before]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/xeno/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
+    const [name, [url, fn, before]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
     const u = await p.evaluate(async ([src, W, H]) => {
       const { CATALOG } = await import('./own.js'), X = window.__xeno, T = X.THREE, V = (x, y, z) => new T.Vector3(x, y, z), c = new T.PerspectiveCamera(40, W / H, 0.03, 400); X.renderer.setAnimationLoop(null); X.t = 0; X.hint.want = X.hint.flash = () => {};
       const run = (s, f) => { for (let i = 0; i < s * 60; i++) { X.t += 1 / 60; if (f?.()) return; X.step(1 / 60); } }, sqz = [0, 0], sq = (i, k) => { sqz[i] = k; }, hand = (i, at, k) => { if (k !== undefined) sqz[i] = k; at = at.clone(); X.hands.list[i].see = (dt) => X.hands.list[i].reach(at, sqz[i], dt); };

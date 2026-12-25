@@ -90,7 +90,7 @@ function caps(B, L, x, z, s, n, tint) { // mushrooms with lit gills
   }
   L.light(V(x, 0.35 * s, z), tint, 0.25 * s);
 }
-export function growPlants(B, L) { // [degrees from the window, metres in from the wall, kind, size]; the wall at 95..116 stays free. Keep leaves off walls, ribs and each other: node tools/xenoplants.cjs
+export function growPlants(B, L) { // [degrees from the window, metres in from the wall, kind, size]; the wall at 95..116 stays free. Keep leaves off walls, ribs and each other: node tools/plants.cjs
   for (const [d, inn, k, s] of [
     [-33, 0.75, 'cap', 0.8], [-24, 0.65, 'frond', 0.55], [-12, 0.85, 'cap', 0.5], [14, 0.6, 'frond', 0.5], [26, 0.9, 'cap', 0.7], [37, 1.0, 'frond', 0.8], [48, 0.8, 'bell', 1.3],
     [90, 1.15, 'bell', 1.05], [122, 1.15, 'frond', 1.2], [133, 0.8, 'bell', 1.5], [-76, 1.05, 'frond', 1.0], [-84, 1.05, 'cap', 1.0], [-103, 0.8, 'bell', 1.45], [-113, 1.1, 'frond', 1.1], [-131, 0.75, 'cap', 1.1], [-144, 1.1, 'frond', 1.2], [150, 0.8, 'frond', 1.0], [-169, 1.1, 'bell', 1.35],

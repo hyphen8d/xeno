@@ -3,7 +3,7 @@
 // text is what a thing is and never changes. What he is doing right now goes in live: { icon, label, text, n, of, count }, a small gold block
 // under it, with n of the pips lit and what they count in words. (menu.js draws it on a screen, live() in ui.js in the headset.)
 //   wishLive(own), missionLive(own)   the same blocks for the menu and the bar, or null
-// Pictures are xeno/help/<id>.webp, taken in the game itself by tools/xenohelp.cjs. Run that again when the look of things changes.
+// Pictures are help/<id>.webp, taken in the game itself by tools/helpcards.cjs. Run that again when the look of things changes.
 // Nothing here gives away sizes or powers he hasn't met yet.
 import { ON, trusts, counted, FETCHES } from './care.js';
 import { WISHES } from './quests.js';
