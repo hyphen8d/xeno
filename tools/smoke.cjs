@@ -22,7 +22,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const PARTS = [
   ['maker'],
   ['bunk'],
-  ['nest', 'saved progress'],
+  ['nest', 'saved progress', 'backup'],
   ['guards'],
   ['dev'],
   ['life'],
@@ -331,6 +331,22 @@ function check(name, t) {
         r = await t.page.evaluate(async () => { const c = (await import('./audio.js')).XenoAudio.ctx; await c.suspend(); const was = c.state; dispatchEvent(new Event('pointerdown')); await new Promise(r => setTimeout(r, 600)); return [was, c.state]; }); is(r[0] === 'suspended' && r[1] === 'running', 'a touch brings the sound back', r);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await ctx.close();
+    }
+    if (mine('backup')) {
+      // the backup file: saved, brought back after the browser cleared everything, and never over a living creature with just a tap
+      const name = 'backup'; console.log(name); const pet = { born: 1, jar: 'yyyyy', stage: 2, together: 8, from: null, counted: '', light: null, bud: 0, crystals: 5, meals: ['gold'], budOf: '', fav: 'top', fetches: 9, day: '2026-01-01', days: 9, dayPet: 0, dayFetch: 0, seen: 1 };
+      const S = { 'xeno:schema': '4', 'xeno:pet': JSON.stringify(pet), 'xeno:own': JSON.stringify({ spent: 0, bank: 0, items: ['cap'], worn: {}, free: 0, job: 1, jobN: 0, toys: [] }) }, better = JSON.stringify({ ...pet, stage: 3, together: 15, crystals: 30 });
+      const t = await open(browser, base, '', { seed: S }), ready = () => t.page.waitForFunction(() => window.__xeno?.ready && !document.querySelector('#backup .both'), null, { timeout: 60000 }).then(() => t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null))), now = () => t.page.evaluate(() => ({ ...localStorage }));
+      const put = async (o) => { await t.page.evaluate((o) => { localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }, o); await t.page.reload(); await ready(); await t.page.click('#btnBackup'); };
+      const choose = async (text) => { const [c] = await Promise.all([t.page.waitForEvent('filechooser'), t.page.click('#backup button[data-icon="back"]')]); await c.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) }); };
+      try {
+        await ready(); await t.page.click('#btnBackup'); const [d] = await Promise.all([t.page.waitForEvent('download'), t.page.click('#backup .main')]), text = fs.readFileSync(await d.path(), 'utf8');
+        await choose('{"app":"xeno","schema":"4","data":{"pet":"{}"}}'); await t.page.waitForFunction(() => /not a Xeno backup/.test(document.querySelector('#backup .say')?.textContent), null, { timeout: 20000 }); (await now())['xeno:pet'] === S['xeno:pet'] ? ok('saves a file, and a wrong one changes nothing') : fail(`${name}: a wrong file changed the save`);
+        await put({}); await choose(text); await t.page.click('#backup .both ~ .main'); await ready(); let r = await now(); r['xeno:pet'] === S['xeno:pet'] && r['xeno:own'] === S['xeno:own'] ? ok('brings everything back on an empty device') : fail(`${name}: brought back ${JSON.stringify(r)}`);
+        await put({ ...S, 'xeno:pet': better }); await choose(text); await t.page.click('#backup .hold'); await t.page.waitForTimeout(3300); const tapped = (await now())['xeno:pet']; await t.page.hover('#backup .hold'); await t.page.mouse.down(); await ready(); await t.page.mouse.up(); r = await now();
+        tapped === better && r['xeno:pet'] === S['xeno:pet'] && JSON.parse(r['xeno:kept'])[0].data.pet === better ? ok('over a living creature it takes a long press, and that one is kept') : fail(`${name}: swapped ${JSON.stringify({ tapped, r })}`);
+      } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
+      check(name, t); await t.page.close();
     }
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? `\n${fails.length} problem(s)` : '\nall good');

@@ -94,6 +94,29 @@ const kept = () => { try { return JSON.parse(ls.getItem(KEPT_KEY)) || []; } catc
 const pack = () => { const data = {}; for (const p of PARTS) { const v = ls.getItem(REAL[p]); if (v != null) data[p] = v; } return { at: new Date().toISOString(), schema: ls.getItem('xeno:schema'), data }; };
 const petOf = (s) => { try { const p = JSON.parse(s || 'null'); return p?.born ? p : null; } catch (e) { return null; } };
 const unpack = (o) => { ls.removeItem('xeno:good'); /* the copy of another creature */ for (const p of PARTS) if (o.data[p] == null) ls.removeItem(REAL[p]); else ls.setItem(REAL[p], o.data[p]); if (o.schema == null) ls.removeItem('xeno:schema'); else ls.setItem('xeno:schema', o.schema); };
+// A backup outside the browser (backup.js): the same parts as one text, for a file.
+//   Save.backup()      that text, or null without a creature       Save.here()   the creature on this device: { pet, crystals } | null
+//   Save.readBackup(text)   { pet, crystals, o } or { wrong: 'file' | 'newer' }       Save.putBack(s)   what readBackup gave takes the place of the save here,
+//   which goes into 'xeno:kept' first. The page has to load again after it, and saves nothing until then
+//   Save.persist()     ask the browser not to clear the saves by itself. It may say no
+const seen = (o) => { const pet = petOf(o.data.pet); let spent = 0; try { spent = JSON.parse(o.data.own || 'null')?.spent || 0; } catch (e) {} return pet && { pet: { ...pet, together: pet.together || 0 }, crystals: Math.max(0, (pet.crystals || 0) - spent) }; };
+Object.assign(Save, {
+  here: () => (ls && !DEV && !testing ? seen(pack()) : null),
+  backup: () => (Save.here() ? JSON.stringify({ app: 'xeno', ...pack() }) : null),
+  readBackup(text) {
+    try {
+      const o = JSON.parse(text), d = o?.data; if (o?.app !== 'xeno' || !d || !(+o.schema >= 1)) return { wrong: 'file' }; if (+o.schema > SCHEMA) return { wrong: 'newer' };
+      const data = {}; for (const p of PARTS) if (d[p] != null) { if (typeof d[p] !== 'string' || !reads(p, d[p])) return { wrong: 'file' }; data[p] = d[p]; }
+      const s = seen({ data }); return s ? { ...s, o: { schema: String(+o.schema), data } } : { wrong: 'file' };
+    } catch (e) { return { wrong: 'file' }; }
+  },
+  putBack(s) {
+    if (!ls || DEV || testing || !s?.o) return false; const was = pack();
+    try { if (Object.keys(was.data).length) ls.setItem(KEPT_KEY, JSON.stringify([was, ...kept()].slice(0, 5))); } catch (e) { return false; } // no copy, no swap
+    try { stale = true; unpack(s.o); return true; } catch (e) { try { unpack(was); } catch (e2) {} stale = false; return false; }
+  },
+  persist() { if (!testing && !DEV) try { navigator.storage?.persist?.().catch(() => {}); } catch (e) {} },
+});
 const on = DEV && !!ls;
 export const Real = {
   pet: () => (on ? petOf(ls.getItem(REAL.pet)) : null), kept: () => (on ? petOf(kept()[0]?.data.pet) : null),
