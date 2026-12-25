@@ -1,7 +1,8 @@
 // Smoke test + perf budget for Xeno. Runs headless (no headset, no GPU), locally or on every pull request (.github/workflows/check.yml).
 //
 //   node tools/smoke.cjs            (needs Playwright: npm i playwright && npx playwright install chromium)
-//   node tools/smoke.cjs 3/5        only part 3 of the 5 in PARTS below. The pull request check runs all the parts side by side
+//                                   runs all the parts in PARTS below, a few at a time
+//   node tools/smoke.cjs 3/6        only part 3 of the 6. The pull request check runs each part on its own machine
 //
 // Fails when:
 //   - the page throws a JavaScript error or logs a console error
@@ -11,25 +12,25 @@
 //   - triangles or draw calls per view go over XENO_BUDGET below (the Quest 3S draws every view twice)
 // If a change needs more, raise XENO_BUDGET in the same PR and say why.
 const { chromium } = require('playwright');
-const http = require('http'), fs = require('fs'), path = require('path');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 
 const XENO_BUDGET = { tris: 180000, calls: 70 }; // Xeno, per view, with the shadow pass (drawn once a frame, not per eye) counted in. 2026-12-25 room rebuild: ~171k/59 as a Titan (creature 46k drawn twice because it casts a real shadow, room ~52k); the alpha was ~100k/38
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm' };
-// Who tests what when the check is split over several machines. Sized to finish together: software drawing makes each page
-// take 10 to 60 s there. A page that isn't listed runs in the last part, so a new one is never skipped.
+// Who tests what when the check is split over several machines. Sized to finish together: a page that is
+// drawn costs about twice as much as one that isn't (see open). A page that isn't listed runs in the last part, so a new one is never skipped.
 // Change the number of parts here and in .github/workflows/check.yml together (a mismatch fails).
 const PARTS = [
-  ['maker'],
-  ['bunk'],
-  ['nest', 'saved progress', 'backup'],
   ['guards'],
-  ['dev'],
   ['life'],
+  ['bunk'],
+  ['nest', 'backup'],
+  ['dev', 'saved progress'],
+  ['maker', 'life grown'],
 ];
 const PART = process.argv[2];
 if (PART && !PARTS.some((_, i) => PART === `${i + 1}/${PARTS.length}`)) { console.error(`unknown part ${PART}: there are ${PARTS.length} (see PARTS)`); process.exit(1); }
-const mine = (name) => { if (!PART) return true; const i = PARTS.findIndex(p => p.includes(name)); return parseInt(PART) === (i < 0 ? PARTS.length : i + 1); };
+const mine = (name) => { const i = PARTS.findIndex(p => p.includes(name)); return parseInt(PART) === (i < 0 ? PARTS.length : i + 1); };
 const fails = [];
 const fail = (msg) => { fails.push(msg); console.log('  FAIL ' + msg); };
 const ok = (msg) => console.log('  ok   ' + msg);
@@ -62,12 +63,19 @@ function serve() {
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
-async function open(browser, base, url, { seed } = {}) {
+// Drawing without a graphics card is most of the wait, so each page is really drawn on one load: the one that plays the most (`draw`: 1 is
+// the first load, 2 the one after a reload, 0 none). On its other loads everything runs the same, shaders are built and triangles are
+// counted, but the draw calls to WebGL do nothing. A check that looks at a picture (the lens in the bunk) needs the drawn load.
+async function open(browser, base, url, { seed, draw = 1 } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [], seen = new Map();
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('request', r => { const [p, q = ''] = r.url().split('?'); if (!seen.has(p)) seen.set(p, new Set()); seen.get(p).add(q); });
+  await page.addInitScript(draw => {
+    const n = sessionStorage.loads = (+sessionStorage.loads || 0) + 1; if (n === draw) return;
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[f] = () => {};
+  }, draw);
   if (seed) await page.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } }, seed);
   else await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); } });
   await page.goto(base + url);
@@ -78,7 +86,19 @@ function check(name, t) {
   for (const d of t.dups()) fail(`${name}: ${d} loaded twice with different ?v=`);
 }
 
+// all the parts, each in its own process, leaving a core free so that checks that wait for real seconds aren't squeezed
+async function runAll() {
+  const todo = PARTS.map((_, i) => `${i + 1}/${PARTS.length}`), bad = [];
+  const next = async () => { for (let part; (part = todo.shift());) await new Promise((done) => {
+    const p = spawn(process.execPath, [__filename, part]); let out = ''; for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', (d) => { out += d; });
+    p.on('close', (code) => { if (code !== 0) bad.push(part); console.log(`== part ${part}\n${out}`); done(); });
+  }); };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(todo.length, os.cpus().length - 1)) }, next));
+  console.log(bad.length ? `problems in part ${bad.sort().join(', ')}` : 'all parts good'); process.exit(bad.length ? 1 : 0);
+}
+
 (async () => {
+  if (!PART) return runAll();
   lintVersions(); { const bad = require('./sentences.cjs')(); console.log('source: sentences end with a period, and only those'); bad.length ? bad.forEach(fail) : ok('all of them'); }
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -86,7 +106,7 @@ function check(name, t) {
   try {
     if (mine('maker')) {
       // Xeno's Maker: crystals wake it, it makes things, they can be worn, a job gives the disc, and all of it is saved beside the creature
-      const name = 'maker'; console.log(name); let t = await open(browser, base, ''); const pet = { born: 1, stage: 4, together: 25, counted: '', light: null, foundOn: '', crystals: 55, meals: ['blue'], fav: 'chin', favFound: true, fetches: 9, day: '2026-12-20', days: 2, dayPet: 0, dayFetch: 0, seen: 1 };
+      const name = 'maker'; console.log(name); let t = await open(browser, base, '', { draw: 2 }); const pet = { born: 1, stage: 4, together: 25, counted: '', light: null, foundOn: '', crystals: 55, meals: ['blue'], fav: 'chin', favFound: true, fetches: 9, day: '2026-12-20', days: 2, dayPet: 0, dayFetch: 0, seen: 1 };
       const boot = async () => { await t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); await t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null)); await t.page.click('#btnScreen'); };
       try {
         { await t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); const big = await t.page.evaluate(() => { const X = __xeno, m = new X.THREE.Matrix4(); X.step(1 / 60); let big = 0; X.things.stand.traverse((o) => { if (o.isInstancedMesh && o.visible) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); big = Math.max(big, m.getMaxScaleOnAxis()); } }); return big; }); big > 0 && big < 0.3 ? ok('the toy stand\'s rings are small on the start screen') : fail(`${name}: a ring ${big} m wide on the start screen`); }
@@ -118,14 +138,14 @@ function check(name, t) {
         r.tells ? ok('the free hat is announced until it is made') : fail(`${name}: the free hat line is missing, or stays too long`); r.open && r.shut ? ok('the close-up opens and closes') : fail(`${name}: close-up ${JSON.stringify(r)}`); r.near && r.swap && r.clear ? ok('Feed, Play and Make come forward one at a time') : fail(`${name}: stations ${JSON.stringify(r)}`); !r.huge ? ok('crystals and toys appear at their own size') : fail(`${name}: a ${r.huge} is drawn huge for a frame`); r.jolts === 0 ? ok('and arrive without shaking') : fail(`${name}: the plant or the toy stand shakes: ${r.jolts} steps back`); r.upright ? ok('and stand upright afterwards') : fail(`${name}: the Maker or the plant is left leaning`); r.on && r.took ? ok('one button puts things on Xeno and takes them off') : fail(`${name}: dressing ${JSON.stringify(r)}`); r.round ? ok('Xeno walks round the bunk to a ball behind it') : fail(`${name}: stuck at the bunk, or pushed into it`); r.lands && r.hops && r.down ? ok('the wand lights up the bunk, and Xeno catches it there') : fail(`${name}: light on the bunk ${JSON.stringify([r.lands, r.hops, r.down])}`); r.shelves && r.quilt && r.bunk ? ok('the shelves sort them, and the free quilt can be made') : fail(`${name}: shelves ${JSON.stringify(r)}`); r.top === '3 25' ? ok('a parked Titan comes back as a Prowler with all its days') : fail(`${name}: stage and days ${r.top}`); r.awake ? ok('three crystals wake the Maker') : fail(`${name}: did not wake`); r.free && r.items === 6 && r.left === 14 && r.total === 55 ? ok('makes things, and crystals add up') : fail(`${name}: ${JSON.stringify(r)}`); r.disc ? ok('a finished job gives the glide disc') : fail(`${name}: no disc`); r.warm ? ok('petting fills its marks with light, and counts') : fail(`${name}: petting ${JSON.stringify(r)}`); r.toys ? ok('the next jobs give the ribbon and the wand') : fail(`${name}: toys ${JSON.stringify(r)}`); r.tug && r.freed ? ok('a tug has a winner, and Xeno lets go of the ribbon') : fail(`${name}: tug ${JSON.stringify(r)}`); r.grew ? ok('both grow the crystal like a fetch') : fail(`${name}: no crystal growth`); r.drifts ? ok('a toy nobody uses drifts home') : fail(`${name}: the ribbon did not go home by itself`); r.taps ? ok('a tap on the full toy stand calls a toy back') : fail(`${name}: the tap called nothing back`); r.song && r.quiet ? ok('Xeno catches the light five times') : fail(`${name}: wand ${JSON.stringify(r)}`);
         const line = `everything made: ${Math.round(r.tris / 1000)}k tris, ${r.calls} draws (budget ${XENO_BUDGET.tris / 1000}k, ${XENO_BUDGET.calls})`; if (r.tris > XENO_BUDGET.tris || r.calls > XENO_BUDGET.calls) fail(line); else ok(line);
         await t.page.reload(); await boot(); const b = await t.page.evaluate(() => { __xeno.step(1 / 30); return { s: __xeno.own.s, left: __xeno.own.left(), total: JSON.parse(localStorage.getItem('xeno:pet')).crystals, on: __xeno.wear.list.filter(o => o.state === 'worn').length }; }); b.s.items.length === 6 && b.s.worn.hat === 'cap' && b.s.worn.neck === 'scarf' && b.s.worn.skin === 'reef' && b.on === 2 && b.left === b.total - 41 && b.s.toys[0] === 'disc' ? ok('all still there after a reload') : fail(`${name}: after a reload ${JSON.stringify(b)}`);
-        const was = await t.page.evaluate(() => localStorage.getItem('xeno:own')); await t.page.close(); t = await open(browser, base, '?maker=1'); await t.page.evaluate((w) => { localStorage.setItem('xeno:own', w); }, was); await boot(); (await t.page.evaluate(() => { __xeno.own.s.items.push('x'); __xeno.own.keep(); return localStorage.getItem('xeno:own'); })) === was ? ok('?maker=1 saves nothing') : fail(`${name}: test flag wrote saves`);
+        const was = await t.page.evaluate(() => localStorage.getItem('xeno:own')); await t.page.close(); t = await open(browser, base, '?maker=1', { draw: 0 }); await t.page.evaluate((w) => { localStorage.setItem('xeno:own', w); }, was); await boot(); (await t.page.evaluate(() => { __xeno.own.s.items.push('x'); __xeno.own.keep(); return localStorage.getItem('xeno:own'); })) === was ? ok('?maker=1 saves nothing') : fail(`${name}: test flag wrote saves`);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await t.page.close();
     }
 
     if (mine('bunk')) {
       // His own bunk: there from the start, things from the Maker go into it, swap, do something, bring Xeno over and stay saved; in the headset he sits on it
-      const name = 'bunk'; console.log(name); let t = await open(browser, base, ''); const boot = async () => { await t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); await t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null)); };
+      const name = 'bunk'; console.log(name); let t = await open(browser, base, '', { draw: 3 }); const boot = async () => { await t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); await t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null)); };
       const put = async (items, bunk) => { await t.page.evaluate(([items, bunk]) => { const day = __xeno.mind.day(); localStorage.setItem('xeno:schema', '2'); localStorage.setItem('xeno:pet', JSON.stringify({ born: 1, stage: 3, together: 20, counted: '', light: null, foundOn: day, roseOn: day, digOn: day, digs: 9, crystals: 99, meals: ['blue'], fav: 'chin', favFound: true, fetches: 9, day, days: 2, dayPet: 0, dayFetch: 0, seen: 1 })); localStorage.setItem('xeno:own', JSON.stringify({ spent: 41, bank: 0, items, worn: { hat: 'cap', neck: 'scarf', skin: 'reef' }, free: 0, job: 4, jobN: 0, toys: ['disc', 'ribbon', 'wand'] })); if (bunk) localStorage.setItem('xeno:bunk', JSON.stringify(bunk)); else localStorage.removeItem('xeno:bunk'); }, [items, bunk]); await t.page.reload(); await boot(); };
       const GEAR = ['cap', 'goggles', 'collar', 'scarf', 'reef', 'ember'], ALL = ['quilt', 'moss', 'tidelamp', 'musicbox', 'chime', 'jar', 'lens'];
       try {
@@ -158,7 +178,7 @@ function check(name, t) {
         v.sat && v.near && v.came ? ok('in a chair he sits down there and Xeno comes to him') : fail(`${name}: sitting ${JSON.stringify(v)}`); v.swap && v.away && v.touch && v.word === 'Put It On' ? ok('the panel swaps things and a touch uses them') : fail(`${name}: panel ${JSON.stringify(v)}`); v.fly && v.tapped ? ok('a firefly comes to a still hand and flies on, and one can be tapped') : fail(`${name}: fireflies ${JSON.stringify(v)}`); v.lamp ? ok('a pinch at the lamp from across the room switches it and nothing else') : fail(`${name}: lamp ${JSON.stringify(v)}`); v.wind && v.box ? ok('the chime knocks its tubes together, the music box opens, dances and shuts') : fail(`${name}: moving things ${JSON.stringify(v)}`); v.lay ? ok('at bedtime Xeno lies on the foot of the bed or in front of it, facing him') : fail(`${name}: nap ${JSON.stringify(v)}`); v.up ? ok('getting up brings him back to where he was') : fail(`${name}: getting up ${JSON.stringify(v)}`); v.pic ? ok('the lens takes a picture') : fail(`${name}: the picture is empty`);
         const line = `everything owned: ${Math.round(v.tris / 1000)}k tris, ${v.calls} draws (budget ${XENO_BUDGET.tris / 1000}k, ${XENO_BUDGET.calls})`; if (v.tris > XENO_BUDGET.tris || v.calls > XENO_BUDGET.calls) fail(line); else ok(line);
         const was = await t.page.evaluate(() => localStorage.getItem('xeno:bunk')); await t.page.reload(); await boot(); const b = await t.page.evaluate(() => ({ lamp: __xeno.bunk.at('lamp')?.id, bed: __xeno.bunk.at('bed'), pic: !!__xeno.bunk.s.pic })); b.lamp === 'tidelamp' && !b.bed && b.pic ? ok('all still there after a reload') : fail(`${name}: after a reload ${JSON.stringify(b)}`);
-        await t.page.close(); t = await open(browser, base, '?maker=1'); await t.page.evaluate((w) => localStorage.setItem('xeno:bunk', w), was); await boot(); (await t.page.evaluate(() => { __xeno.own.s.items.push('jar'); __xeno.bunk.put('jar'); __xeno.bunk.refresh(); return localStorage.getItem('xeno:bunk'); })) === was ? ok('?maker=1 saves nothing') : fail(`${name}: test flag wrote saves`);
+        await t.page.close(); t = await open(browser, base, '?maker=1', { draw: 0 }); await t.page.evaluate((w) => localStorage.setItem('xeno:bunk', w), was); await boot(); (await t.page.evaluate(() => { __xeno.own.s.items.push('jar'); __xeno.bunk.put('jar'); __xeno.bunk.refresh(); return localStorage.getItem('xeno:bunk'); })) === was ? ok('?maker=1 saves nothing') : fail(`${name}: test flag wrote saves`);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await t.page.close();
     }
@@ -204,7 +224,7 @@ function check(name, t) {
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await t.page.close();
       // the way in: 5 quick taps on the version label. His own progress is saved first and he can come back to it
-      const u = await open(browser, base, '', { seed: real }); try {
+      const u = await open(browser, base, '', { seed: real, draw: 0 }); try {
         const ready = () => u.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); await ready(); await u.page.click('#btnScreen'); await u.page.evaluate(() => { __xeno.renderer.setAnimationLoop(null); __xeno.things.setCount(11); });
         for (let i = 0; i < 4; i++) await u.page.click('#ver'); const still = !u.page.url().includes('dev=1'); await u.page.click('#ver'); await u.page.waitForURL(/dev=1/); await ready(); await u.page.waitForSelector('#dev:not([hidden])'); const pet = await u.page.evaluate(() => JSON.parse(localStorage.getItem('xeno:pet')));
         await u.page.click('text=Leave Dev Mode'); await u.page.waitForURL(u => !u.search); await ready(); const back = await u.page.evaluate(() => __xeno.data.stage === 3 && __xeno.things.count === 11);
@@ -212,9 +232,10 @@ function check(name, t) {
       } catch (e) { fail(`${name}: tapping the label: ${e.message.split('\n')[0]}`); }
       u.errs.length ? fail(`${name}: tapping the label: ${u.errs[0]}`) : ok('no errors on the way'); await u.page.close(); // not check(): it opens the same page with and without ?dev=1 on purpose
     }
-    if (mine('life')) {
+    if (mine('life') || mine('life grown')) {
       // Xeno: the egg hatches when warmed, it eats, grows and all of it is saved; test flags save nothing
       for (const q of ['', '?stage=4']) {
+        if (!mine(q ? 'life grown' : 'life')) continue;
         const name = 'life ' + q; console.log(name);
         const t = await open(browser, base, q);
         try {
