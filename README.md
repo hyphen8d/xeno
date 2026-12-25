@@ -50,3 +50,5 @@ More games for Colson are at [hyphen8d.github.io/xr](https://hyphen8d.github.io/
 - **Computer, iPad or phone:** press and drag on Xeno to pet it, drag a fruit to its mouth, drag the orb and flick up to throw it, drag anywhere else to look around. Escape opens and closes the menu.
 
 Xeno is saved on the device you play on, so a Quest and an iPad each have their own. The game keeps a second copy there and goes back to it if the save is ever damaged, and says so on the start screen. If Xeno is open in two tabs, the older one loads the newer save instead of writing over it.
+
+**Back Up Xeno** on the start screen saves a small file outside the browser, because a browser can clear what a site has saved. The same page puts a backup back, also on another device. If a Xeno already lives there, it shows both and the button has to be held for three seconds; the one that was there is kept, and dev mode can bring it back.

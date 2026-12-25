@@ -5,7 +5,7 @@
 // moves, mind.js what it wants, touch.js how it answers a hand, manners.js its little habits, dig.js and moss.js what it digs up, heart.js the heart crystal for petting, warm.js the light he pets into its marks, egg.js the egg, things.js fruit, orb and crystals, hands.js your gloves, ship.js the room, signs.js the floor ring, lamps and door, solids.js what toys and Xeno bump into in it, audio.js every sound,
 // own.js what he owns and what it costs, maker.js the machine that makes it, bench.js its close-up on a screen, stations.js where the plant, toys and Maker stand, moves.js how they get there, hatch.js the lid the Maker comes out of, wear.js hats, collars and skins, jaws.js holding a toy and letting it go, meal.js how it eats, pluck.js picking the fruit, plea.js asking for light after a fetch without any, quests.js wishes and Missions, ribbon.js and wand.js the two toys with a game of their own, stature.js how tall he is in the headset, craft.js small made things,
 // bunk.js his own bunk and what is in it (bunkplaces.js where, bunkframe.js the bunk itself, bunkitems.js the models, bunkfx.js what they do to the room), bunkview.js close to it, bunkvisit.js what Xeno makes of it, flycatch.js catching the fireflies, shade.js Xeno's shadow,
-// hint.js the floating tips, words.js what the names in the game mean, said once, menu.js the menu and Help on a screen, panel.js the same in the headset, status.js the small card at the top left of a screen, help.js the Help cards, ui.js the shared look, motes.js sparkles, save.js saved progress.
+// hint.js the floating tips, words.js what the names in the game mean, said once, menu.js the menu and Help on a screen, panel.js the same in the headset, backup.js the backup file, status.js the small card at the top left of a screen, help.js the Help cards, ui.js the shared look, motes.js sparkles, save.js saved progress.
 //
 // Test flags (nothing is saved): ?egg=1 start from the egg, ?stage=1..4 a creature of that size, ?fast=1 every pet and two fetches is a day,
 // ?away=3 as if you were gone that many days, ?days=N as if N days together had counted (add ?stage to pick its size),
@@ -28,6 +28,7 @@ import { createWords } from './words.js';
 import { createPanel } from './panel.js';
 import { createMenu } from './menu.js';
 import { createStatus } from './status.js';
+import { createBackup } from './backup.js';
 import { cardsNow, missionLive, petted, played, wishLive } from './help.js';
 import { createSolids } from './solids.js';
 import { createShip } from './ship.js';
@@ -177,7 +178,7 @@ function sticks(dt) { for (const h of hands.list) { const g = h.src?.gamepad; if
 
 // ---------------------------------------------------------------- starting and stopping
 function start(m) {
-  mode = m; player.vr = m === 'vr'; Snd.init(camera); Snd.pause(false); Snd.setLevels(muted ? { voice: 0, sfx: 0, ship: 0 } : LEVELS); $('start').style.display = 'none'; $('hud').style.display = m === 'screen' ? 'flex' : 'none'; $('go').style.display = m === 'screen' && data.born ? 'flex' : 'none'; stations.go(null, true); [yaw, pitch] = look(); tabs(); hint.setMode(m); panel.show(m === 'vr'); if (m === 'vr') { stature.start(); mind.fits(); } if (m === 'screen') { player.eye = EYE.y; setHeights(); dais.height = dais.goal; }
+  if (data.born) Save.persist(); mode = m; player.vr = m === 'vr'; Snd.init(camera); Snd.pause(false); Snd.setLevels(muted ? { voice: 0, sfx: 0, ship: 0 } : LEVELS); $('start').style.display = 'none'; $('hud').style.display = m === 'screen' ? 'flex' : 'none'; $('go').style.display = m === 'screen' && data.born ? 'flex' : 'none'; stations.go(null, true); [yaw, pitch] = look(); tabs(); hint.setMode(m); panel.show(m === 'vr'); if (m === 'vr') { stature.start(); mind.fits(); } if (m === 'screen') { player.eye = EYE.y; setHeights(); dais.height = dais.goal; }
   if (!data.born) { egg ||= createEggNow(); rig.group.visible = false; hint.want('egg'); }
   else { rig.group.visible = true; mind.arrive('wake'); } hud(); status.wake();
 }
@@ -185,7 +186,7 @@ function stop() { mode = 'menu'; player.vr = false; menu.close(); bench.close(tr
 function showcase() { rig.group.visible = !!data.born; if (egg && data.born) { egg.remove(); egg = null; } dais.height = dais.goal; things.tidy(); mind.snapSize(); mind.home(rig.pos); rig.yaw = 0.35; rig.vel.set(0, 0, 0); rig.pose({ sit: data.stage < 4 ? 1 : 0, fins: 0.5, lids: 0.9 }); rig.snap(); }
 function nextDay() { if (mode === 'menu' || !data.born || !data.day || data.day === mind.day()) return; const m = mode, seen = data.seen; stop(); data.seen = seen; start(m); } // the game was left open overnight: a new day starts, as if he had just come in
 async function enterVR() { try { const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); s.addEventListener('end', stop); s.addEventListener('visibilitychange', () => { Snd.pause(s.visibilityState === 'hidden'); if (s.visibilityState === 'visible') nextDay(); }); await renderer.xr.setSession(s); start('vr'); } catch (e) { console.warn('VR did not start:', e); $('xrnote').textContent = 'VR did not start. Please try again.'; } }
-$('btnVR').onclick = enterVR; $('btnScreen').onclick = () => start('screen'); $('btnMenu').onclick = () => menu.open('home'); $('btnHelp').onclick = $('btnHow').onclick = () => menu.open('help'); $('btnMaker').onclick = openMaker; for (const [id, n] of [['btnFeed', 'feed'], ['btnPlay', 'play']]) $(id).onclick = () => pick(stations.on === n && mine === n ? null : n);
+$('btnVR').onclick = enterVR; $('btnScreen').onclick = () => start('screen'); $('btnMenu').onclick = () => menu.open('home'); $('btnHelp').onclick = $('btnHow').onclick = () => menu.open('help'); $('btnMaker').onclick = openMaker; const backup = createBackup(); $('btnBackup').onclick = backup.open; $('btnBackup').hidden = DEV || Save.testing; for (const [id, n] of [['btnFeed', 'feed'], ['btnPlay', 'play']]) $(id).onclick = () => pick(stations.on === n && mine === n ? null : n);
 const LEVELS = { voice: 1, sfx: 0.9, ship: 0.6 }; let muted = !!Save.json('sound', {})?.muted; function sound() { muted = !muted; Save.set('sound', { muted }); Snd.setLevels(muted ? { voice: 0, sfx: 0, ship: 0 } : LEVELS); hud(); }
 addEventListener('visibilitychange', () => { paused = document.hidden && mode === 'screen'; if (mode !== 'menu') Snd.pause(document.hidden); if (document.hidden && data.born && mode !== 'menu') { data.seen = Date.now(); save(); } if (!document.hidden && mode === 'screen') nextDay(); });
 addEventListener('keydown', (e) => { if (e.code !== 'Escape' || e.defaultPrevented) return; if (menu.page) menu.close(); else if (mode === 'screen') menu.open('home'); });
