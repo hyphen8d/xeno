@@ -4,7 +4,6 @@
 //   NEST { x, z, angle: which way its opening faces, y: its floor, rim: how far out the rope and the cradle reach, high: the top of the rope }
 //   PAWS { inside: how far from the middle a small Xeno's paws may go, edge: nearer than this counts as in it, outside: how close they come to the cradle, stand: where it stands before it hops in }
 //   buildNest({ horn, rope, quilt, cushion })   (ship.js, before the light is baked)     horn, rope, quilt: Build;  cushion: from ship.js
-import * as THREE from 'three';
 import { V, col, lerpC, clamp, mix, TAU } from './shipkit.js';
 import { QUILT } from './shippaint.js';
 

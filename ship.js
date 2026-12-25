@@ -16,7 +16,7 @@
 // Metres, floor at y = 0, the player stands at (0,0,0) facing -z. The camera needs far >= 110.
 // shipkit.js builder, textures and materials (and how the light works), shiptree.js what grows, shipmoss.js the moss, shiplife.js what moves about.
 import * as THREE from 'three';
-import { Build, CX, CZ, R, H, D2R, TAU, CH, ACTORS, WIN, SUN, SUNHOLE, SWAY, LEVEL, OUT, V, col, WHITE, lerpC, mix, clamp, smooth, rnd, rr, reseed, prof, wall, ARC, strut,
+import { Build, CX, CZ, H, D2R, TAU, CH, ACTORS, WIN, SUN, SUNHOLE, SWAY, LEVEL, OUT, V, col, WHITE, lerpC, mix, clamp, smooth, rnd, rr, reseed, wall, ARC, strut,
   roomMaterial, glowMaterial, wallTexture, hornTextures, weaveTextures, leafShade, floorTexture, skyTexture, planetTexture } from './shipkit.js';
 import { growTree, growVines, growPlants, C } from './shiptree.js';
 import { growCarpet, carpetGeometry, growSprigs, mossMaterial } from './shipmoss.js';
@@ -182,7 +182,7 @@ export function createShip({ scene, renderer }) {
   // halos and drifting motes: camera-facing soft dots, one draw
   for (let i = 0; i < 130; i++) { const a = rnd() * TAU, r = sqrt(rnd()) * 6; halos.push({ p: V(CX + cos(a) * r, rr(0.4, 4), CZ + sin(a) * r), size: rr(0.009, 0.022), c: (i % 3 ? HONEY : LILAC).clone().multiplyScalar(0.7), ch: 0, prm: rnd() * TAU, sway: -1 }); }
   {
-    const n = halos.length, p = [], c = [], q = [], h = [], idx = [];
+    const p = [], c = [], q = [], h = [], idx = [];
     halos.forEach((o, i) => {
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(o.p.x, o.p.y, o.p.z); c.push(o.c.r, o.c.g, o.c.b); q.push(a, b, o.size); h.push(o.ch, o.prm, o.sway); }
       idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
@@ -259,7 +259,7 @@ export function createShip({ scene, renderer }) {
   scene.add(group);
 
   /* controls */
-  let growT = 0, stageN = 0, flash = 0, flare = 0, touch = 0, hover = 0, over = 0, calm = 0, joy = 0, hush = 0; const lampLv = U.uLamp.value, sun0 = rimL.intensity, lastHand = [V(), V()];
+  let growT = 0, stageN = 0, flash = 0, flare = 0, touch = 0, hover = 0, over = 0, calm = 0, joy = 0, hush = 0; const lampLv = U.uLamp.value, sun0 = rimL.intensity;
   const now = { pos: V(0, -9, 0), size: 0.3, speed: 0, joy: 0, asleep: false, hand: null, fast: [], head: V(0, 1.4, 0), glow: null }, act = U.uAct.value, mood = { tide: 0 }, hemi0 = hemi.color.clone(), key0 = key.color.clone(), DEEP = col(0x5aa0ff);
   return {
     group, env, giant, drifters,

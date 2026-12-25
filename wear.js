@@ -8,11 +8,10 @@
 // Hats are modelled around the middle of the skull (1 = skull half width), collars around the neck (1 = neck half width).
 import * as THREE from 'three';
 import { at, craft, lathe } from './craft.js';
-import { CATALOG } from './own.js';
 import { SKINS } from './skin.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, Y = V(0, 1);
-const BRASS = 0xd9a441, LEATHER = 0x6b3a2a, NAVY = 0x27346e, CREAM = 0xf3e7cf, PLUM = 0x8a2f6b, STAR = 0xffd45e;
+const BRASS = 0xd9a441, LEATHER = 0x6b3a2a, NAVY = 0x27346e, PLUM = 0x8a2f6b, STAR = 0xffd45e;
 const star = (r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 + Math.PI / 2, k = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(q) * k, Math.sin(q) * k); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); };
 
 const MODELS = {

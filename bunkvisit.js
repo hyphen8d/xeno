@@ -15,7 +15,7 @@ const LIE = { // in the bunk's metres (bunkplaces.js): where the middle of it li
 const FITS = 0.5; // the biggest size that lies on the bed with nothing over the edge
 const EVERY = [70, 130]; // seconds between visits nobody asked for
 export function createBunkVisit({ rig, bunk, view, fx, own, things, snd, motes, player, calm }) {
-  const want = rig.want, a = V(), b = V(), look = V(), chin = V(), tap = { n: 'FL', p: V() }; let next = null, on = null, slot = null, phase = '', t = 0, wait = R(35, 60), done = 0, up = false, last = '', fly = -1, spot = V(), step = 0, asked = false, side = 0; // side: it stands at that end of the bunk, -1 or 1, and walks round the front to get there
+  const want = rig.want, a = V(), b = V(), look = V(), chin = V(); let next = null, on = null, slot = null, phase = '', t = 0, wait = R(35, 60), done = 0, up = false, last = '', fly = -1, spot = V(), step = 0, asked = false, side = 0; // side: it stands at that end of the bunk, -1 or 1, and walks round the front to get there
   const held = () => things.items.some(o => o.state === 'held' && ['fruit', 'orb', 'toy'].includes(o.kind)), local = (x, y, z, o = V()) => toRoom(o.set(x, y, z));
   const fits = () => rig.size <= FITS, lies = () => (fits() ? (view.sat && !view.tall ? LIE.seated : LIE.foot) : view.sat ? LIE.beside : LIE.floor), facing = (l, p) => Math.atan2(player.head.x - p.x, player.head.z - p.z) + l.turn;
   const long = () => (rig.anatomy.mouth.z + 0.1) * rig.size; // from its feet to its mouth

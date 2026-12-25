@@ -43,7 +43,7 @@ export function createBunk({ scene, U, own, save, blank, motes, snd, buzz, fx, r
   function picture() {
     const on = !flying('frame') && at('frame')?.id === 'lens' && s.pic; if (!on) { if (plane) plane.visible = false; return; } if (plane && shot === s.pic) { plane.visible = true; return; } shot = s.pic;
     if (!plane) { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; plane = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.48), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 })); plane.position.fromArray(SPOTS.frame.p); plane.position.z += 0.012; group.add(plane); }
-    const m = new Image(); m.onload = () => { cv.getContext('2d').drawImage(m, 0, 0, ...PIC); plane.material.map.needsUpdate = true; plane.visible = true; }; m.src = s.pic;
+    const m = new Image(), src = s.pic; m.onload = () => { if (shot !== src) return; cv.getContext('2d').drawImage(m, 0, 0, ...PIC); plane.material.map.needsUpdate = true; picture(); }; m.src = src; // picture() again: he may have put the lens away meanwhile
   }
   function snap() { // the lens sees the room from where it hangs
     const [W, H] = PIC, c = new THREE.PerspectiveCamera(34, W / H, 0.05, 120), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), px = new Uint8Array(W * H * 4), xr = renderer.xr.enabled, was = renderer.getRenderTarget(); rt.isXRRenderTarget = true; rt.texture.internalFormat = 'RGBA8'; // so the colours come out as they do on the screen

@@ -21,7 +21,7 @@ import { FREE, CATALOG, SHELVES, WAKE, WHO, forYou, onShelf } from './own.js';
 import { COLORS } from './ui.js';
 import { MINI, modelOf } from './wear.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const SPOT = { x: 0.75, y: 0, z: -0.05 }; // where it stands now (moveTo)
 const TURN = () => Math.atan2(-SPOT.x, -SPOT.z), STEP = Math.PI / 5, RAIL = 0.42; // it faces him; one click of the ring; how high the rail is over the bowl
 

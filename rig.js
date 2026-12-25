@@ -35,7 +35,7 @@ export function createRig({ scene, U }) {
   let mesh = null, face = [], A = null, lids = [], eyes = [], tongue = null;
   const want = { ...WANT }, now = { ...WANT }, vel = V(), mouth = V(), grip = V(), head = V(), balls = [];
   const feet = LEGS.map(([n, x, f]) => ({ n, x, f, w: V(), from: V(), t: 1, swing: false, held: 0, heldV: 0, hp: V(), bend: V(0, 0, 1), dir: V(0, -1, 0) })), OFF = [...TROT], speedOf = {}, add = {}, carry = new THREE.Quaternion(), still = new THREE.Quaternion();
-  let gripY = 0, gripZ = 0, hy = 0, hp = 0, vy = 0, vp = 0, np = 0, phase = 0, blink = 2, shut = 0, finV = 0, finA = 0, finSway = 0, swayV = 0, tailA = 0, tailV = 0, lastYaw = 0, wagT = 0, bob = 0, moving = 0, turning = 0, leapP = 0, sink = 0, sinkV = 0, crouch = 0, crouchV = 0, surge = 0, pace = 0, bank = 0, dash = 0; const gaze = V(0, 0, 1), dart = V(); let dartT = 0;
+  let gripY = 0, gripZ = 0, hy = 0, hp = 0, vy = 0, vp = 0, np = 0, phase = 0, blink = 2, shut = 0, finV = 0, finA = 0, finSway = 0, swayV = 0, tailA = 0, tailV = 0, lastYaw = 0, wagT = 0, bob = 0, moving = 0, turning = 0, leapP = 0, sink = 0, sinkV = 0, crouch = 0, crouchV = 0, surge = 0, pace = 0, bank = 0, dash = 0; const dart = V(); let dartT = 0;
   const out = [0, 0], a = V(), b = V(), c = V(), d = V(), e = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), inv = new THREE.Matrix4();
   const rx = (o, t) => o.setFromAxisAngle(X, t), ry = (o, t) => o.setFromAxisAngle(Y, t), rz = (o, t) => o.setFromAxisAngle(Z, t);
 
@@ -124,7 +124,7 @@ export function createRig({ scene, U }) {
     let busy = feet.filter(o => o.swing && go <= 0.12).length;
     feet.forEach((o, k) => {
       const base = o.f > 0 ? 'chest' : 'hips', i1 = I[o.n + 1], i3 = I[o.n + 3]; joint(o.n + '1', base, q[I[base]]);
-      const home = a.copy(rest[i3]); home.x += o.x * (now.lie * 0.07 + now.sit * (o.f < 0 ? 0.07 : 0)); home.z += o.f > 0 ? now.lie * 0.2 - now.sit * 0.14 + Math.max(0, now.pitch) * 0.25 : now.lie * 0.16 + now.sit * 0.2; home.x += Math.sin(-now.curl * 0.5) * 0 ; if (now.snug > 0.001) { const y = home.y; home.x += now.snug * (o.x < 0 ? 0.22 : 0.04); home.z -= now.snug * (o.f > 0 ? 0.16 : 0); home.sub(rest[I[base]]).applyQuaternion(q[I[base]]).add(p[I[base]]).setY(y); } // curled up, its paws stay under the bend
+      const home = a.copy(rest[i3]); home.x += o.x * (now.lie * 0.07 + now.sit * (o.f < 0 ? 0.07 : 0)); home.z += o.f > 0 ? now.lie * 0.2 - now.sit * 0.14 + Math.max(0, now.pitch) * 0.25 : now.lie * 0.16 + now.sit * 0.2; if (now.snug > 0.001) { const y = home.y; home.x += now.snug * (o.x < 0 ? 0.22 : 0.04); home.z -= now.snug * (o.f > 0 ? 0.16 : 0); home.sub(rest[I[base]]).applyQuaternion(q[I[base]]).add(p[I[base]]).setY(y); } // curled up, its paws stay under the bend
       if (rig.swim) swim.paw(o, home, p[i1], q[I[base]], c.copy(rest[i3]).sub(rest[i1])); else if (rig.air) { home.y += 0.14 + (o.f > 0 ? 0.1 : 0.02) * (rig.vy > 0 ? 1.6 : 0.3); home.z += o.f * (rig.vy > 0 ? 0.14 : 0.05); }
       const hw = b.copy(home).applyMatrix4(group.matrixWorld);
       if (o.fresh || rig.air) { if (o.fresh) o.w.copy(hw); else { if (!o.air) o.tuck = o.w.clone().applyMatrix4(inv); o.w.copy(o.tuck.lerp(home, Math.min(1, dt * 14))).applyMatrix4(group.matrixWorld); } o.reset ||= o.fresh; if (o.fresh) o.bent = false; o.fresh = false; o.swing = false; o.lift = 0; o.air = rig.air; }
@@ -145,7 +145,7 @@ export function createRig({ scene, U }) {
       ry(q[i3], 0).slerp(q[I[o.n + 2]], clamp((o.lift || 0) * 5 + o.held, 0, 0.9)).multiply(rx(q1, (o.lift || 0) * 2.6 + (o.limp = (o.limp || 0) + ((rig.air ? 0.6 : 0) - (o.limp || 0)) * Math.min(1, dt * 14)))); // flat on the floor, loose from the wrist in the air
     });
     // ---- to the skeleton
-    BONES.forEach((n, i) => { bones[i].position.copy(p[i]); bones[i].quaternion.copy(q[i]); }); const puff = 1 + br * 0.018 * now.breath + now.lie * 0.0; bones[I.chest].scale.set(puff, puff, 1); bones[I.spine].scale.set(puff * 1.005, puff, 1);
+    BONES.forEach((n, i) => { bones[i].position.copy(p[i]); bones[i].quaternion.copy(q[i]); }); const puff = 1 + br * 0.018 * now.breath; bones[I.chest].scale.set(puff, puff, 1); bones[I.spine].scale.set(puff * 1.005, puff, 1);
     group.updateMatrixWorld(true);
     // ---- the face
     blink -= dt; if (Math.abs(vy) > 5 && blink > 0.4 && blink < 3) blink = 0; if (blink < 0) { blink = 1.6 + Math.random() * 3.6; shut = 1; } shut = Math.max(0, shut - dt * 6.5); const sh = Math.sin(Math.min(1, shut) * Math.PI);

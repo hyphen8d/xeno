@@ -20,7 +20,6 @@ export function anatomy(a) {
   P.finL = H.clone().add(V(R * 0.72, R * 0.42, -R * 0.32)); P.finR = P.finL.clone().setX(-P.finL.x);
   const tl = L(0.17, 0.27); P.tail1 = P.hips.clone().add(V(0, 0.06, L(-0.2, -0.24))); for (let i = 2; i <= 5; i++) P[`tail${i}`] = P[`tail${i - 1}`].clone().add(V(0, i < 4 ? -0.02 : 0.02, -tl));
   const tip = P.tail5.clone().add(V(0, 0.05, -tl * 0.8));
-  const legs = {};
   for (const s of ['L', 'R']) {
     const x = s === 'L' ? 1 : -1;
     P[`F${s}1`] = V(x * L(0.23, 0.25), L(0.56, 0.82), L(0.25, 0.42)); P[`F${s}2`] = V(x * L(0.27, 0.28), L(0.33, 0.47), L(0.2, 0.31)); P[`F${s}3`] = V(x * L(0.27, 0.27), 0.1, L(0.28, 0.42));

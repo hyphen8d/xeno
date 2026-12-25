@@ -19,7 +19,7 @@ const WRONG = { file: 'That file is not a Xeno backup. Nothing was changed.', ne
 
 export function createBackup() {
   const el = make('div'), sheet = make('div', '', 'sheet'), file = make('input'); el.id = 'backup'; el.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Back Up Xeno'); el.append(sheet); document.body.append(el);
-  file.type = 'file'; file.accept = '.json,application/json'; let timer = 0;
+  file.type = 'file'; file.accept = '.json,application/json'; let timer = 0, stop = () => {};
   file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let s; try { s = f.size < 4e6 ? Save.readBackup(await f.text()) : { wrong: 'file' }; } catch (e) { s = { wrong: 'file' }; } if (!el.hidden) s.wrong ? home(WRONG[s.wrong]) : ask(s); };
   function page(...parts) { clearTimeout(timer); sheet.replaceChildren(make('h2', 'Back Up Xeno'), ...parts); sheet.querySelector('button')?.focus({ preventScroll: true }); }
   function home(say = '') {
@@ -33,10 +33,10 @@ export function createBackup() {
   function ask(s) {
     const now = Save.here(), both = make('div', '', 'both'), swap = () => { if (Save.putBack(s)) location.reload(); else home('That did not work. Nothing was changed.'); }; both.append(about('In The Backup', s)); if (now) both.append(about('Here Now', now));
     const go = now ? button('Hold To Swap', 'back', null, 'hold') : button('Put It Back', 'back', swap, 'main');
-    if (now) { const down = () => { if (go.classList.contains('down')) return; go.classList.add('down'); timer = setTimeout(swap, HOLD * 1000); }, up = () => { go.classList.remove('down'); clearTimeout(timer); }; go.onpointerdown = down; go.onkeydown = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); down(); } }; for (const n of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) go.addEventListener(n, up); go.oncontextmenu = (e) => e.preventDefault(); }
+    if (now) { const down = () => { if (go.classList.contains('down')) return; go.classList.add('down'); timer = setTimeout(swap, HOLD * 1000); }, up = () => { go.classList.remove('down'); clearTimeout(timer); }; stop = up; go.onpointerdown = down; go.onkeydown = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); down(); } }; for (const n of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) go.addEventListener(n, up); go.oncontextmenu = (e) => e.preventDefault(); }
     page(make('p', now ? 'The Xeno in the backup will take the place of the one here.' : 'This Xeno will come back.'), both, button('Go Back', 'prev', () => home()), go);
   }
   function close() { clearTimeout(timer); el.hidden = true; }
-  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !el.hidden) { e.preventDefault(); close(); } }, true); addEventListener('visibilitychange', () => clearTimeout(timer));
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !el.hidden) { e.preventDefault(); close(); } }, true); addEventListener('visibilitychange', () => stop());
   return { open() { el.hidden = false; home(); }, close, get on() { return !el.hidden; } };
 }

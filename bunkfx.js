@@ -31,7 +31,7 @@ function score(t) { // [{ at: seconds, p: pitch, v: how loud }] in order, and ho
 
 const FLIES = 14, OUT = 45, FLOWERS = 48;
 export function createBunkFx({ scene, ship, motes, snd }) {
-  const a = V(), b = V(), mood = ship.mood; let T = 0;
+  const a = V(), mood = ship.mood; let T = 0;
 
   // ---------------- lamps
   let lampOn = null; const ease = (v, to, dt) => { const d = to - v; return abs(d) < 0.002 ? to : v + d * (1 - Math.exp(-dt * 2)); };
@@ -65,12 +65,12 @@ export function createBunkFx({ scene, ship, motes, snd }) {
   let bed = null, spots = null, open = 0, wantK = 0; const M = new THREE.Matrix4(), q4 = new THREE.Quaternion(), UP = V(0, 1), s3 = V(), TINTS = [0xffb3c8, 0xfff0b0, 0xb9c8ff, 0xffffff];
   function buildBed() { // five round petals lying nearly flat round a yellow button, 19 triangles
     const p = [], c = []; const put = (col3, ...v) => { for (const x of v) { p.push(...x); c.push(...col3); } }; for (let i = 0; i < 5; i++) { const t = i / 5 * TAU, r = (n, w, y) => [cos(t + w) * n, y, sin(t + w) * n], a = r(0.12, 0, 0.14); put([1, 1, 1], a, r(0.95, 0.2, 0.2), r(0.72, 0.5, 0.18), a, r(0.95, -0.2, 0.2), r(0.95, 0.2, 0.2), a, r(0.72, -0.5, 0.18), r(0.95, -0.2, 0.2)); } for (let i = 0; i < 4; i++) { const t = i / 4 * TAU, n = t + TAU / 4; put([1, 0.62, 0.1], [cos(t) * 0.26, 0.16, sin(t) * 0.26], [0, 0.26, 0], [cos(n) * 0.26, 0.16, sin(n) * 0.26]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); bed = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), FLOWERS); bed.frustumCulled = false; bed.name = 'bunk-flowers'; bed.visible = false; scene.add(bed);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); bed = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), FLOWERS); bed.frustumCulled = false; bed.name = 'bunk-flowers'; bed.visible = false; const tint = new THREE.Color(); for (let i = 0; i < FLOWERS; i++) bed.setColorAt(i, tint.set(TINTS[i % 4])); scene.add(bed);
   }
   function flower(k, at) { wantK = clamp(k); if (at && at !== spots) { spots = at; if (bed) bed.count = min(FLOWERS, at.length); } }
   function bloom(dt) {
     if (!spots || (open === wantK && !open)) { if (bed) bed.visible = false; return; } if (!bed) buildBed(); open += clamp(wantK - open, -dt / 2.5, dt / 2.5); bed.visible = open > 0.001; const n = bed.count = min(FLOWERS, spots.length);
-    for (let i = 0; i < n; i++) { const r = (i * 0.618) % 1, k = smooth(r * 0.55, r * 0.55 + 0.45, open), s = 0.019 + 0.011 * ((i * 0.37) % 1); q4.setFromAxisAngle(UP, i * 2.4 + 0.12 * sin(T * 1.1 + i)); s3.set(s * (0.2 + 0.8 * k), s * (k ? 1.7 - 0.8 * k : 0) * min(1, k * 5), s * (0.2 + 0.8 * k)); if (k <= 0) s3.setScalar(0); bed.setMatrixAt(i, M.compose(spots[i], q4, s3)); bed.setColorAt(i, new THREE.Color(TINTS[i % 4])); } bed.instanceMatrix.needsUpdate = true; bed.instanceColor.needsUpdate = true;
+    for (let i = 0; i < n; i++) { const r = (i * 0.618) % 1, k = smooth(r * 0.55, r * 0.55 + 0.45, open), s = 0.019 + 0.011 * ((i * 0.37) % 1); q4.setFromAxisAngle(UP, i * 2.4 + 0.12 * sin(T * 1.1 + i)); s3.set(s * (0.2 + 0.8 * k), s * (k ? 1.7 - 0.8 * k : 0) * min(1, k * 5), s * (0.2 + 0.8 * k)); if (k <= 0) s3.setScalar(0); bed.setMatrixAt(i, M.compose(spots[i], q4, s3)); } bed.instanceMatrix.needsUpdate = true;
   }
 
   return {
