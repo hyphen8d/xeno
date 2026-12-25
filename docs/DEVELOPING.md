@@ -11,8 +11,8 @@ How the code is put together, how to run and check it, and the links for testing
 - **Hosting:** GitHub Pages at https://hyphen8d.github.io/xeno/. Merging to `main` runs the Deploy to Pages action ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)), which publishes the site.
 - **Version:** the label is in [`index.html`](../index.html) (`#ver`), and the README repeats it.
 - **Cache busting is automatic.** Never write `?v=` numbers by hand. On deploy, [`tools/stamp.cjs`](../tools/stamp.cjs) adds `?v=<commit>` to every script link and picture `src`, so browsers always load fresh, matching files.
-- **Checks:** every pull request runs [`tools/smoke.cjs`](../tools/smoke.cjs) headless. It plays through the game, fails on errors, duplicate modules or lost saves, and keeps triangles and draw calls under a budget. Run it yourself with `node tools/smoke.cjs`. On GitHub it is shared out over five machines (`PARTS` in that file).
-- **Saved progress** goes through [`save.js`](../save.js) only. It has a schema number and makes a backup before migrating.
+- **Checks:** every pull request runs [`tools/smoke.cjs`](../tools/smoke.cjs) headless. It plays through the game, fails on errors, duplicate modules or lost saves, and keeps triangles and draw calls under a budget. Run it yourself with `node tools/smoke.cjs`. On GitHub it is shared out over six machines (`PARTS` in that file).
+- **Saved progress** goes through [`save.js`](../save.js) only. It has a schema number and makes a backup before migrating (`xeno:backup`). Every time the game opens it keeps a good copy (`xeno:good`); a save that can't be read is put aside (`xeno:damaged`, the last 3) and the good copy takes its place. A tab that finds a newer save writes nothing and loads again. `Save.trouble` says what is wrong.
 - **Where it came from:** Xeno grew up in [hyphen8d/xr](https://github.com/hyphen8d/xr) and moved here in December 2026, with its history. "xr PR 200" in an older commit means pull request 200 there. The old address, `/xr/xeno/`, forwards here, and both share saved progress.
 - **For Claude threads:** see [`CLAUDE.md`](../CLAUDE.md).
 

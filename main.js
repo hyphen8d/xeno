@@ -23,7 +23,7 @@ import { createEgg } from './egg.js';
 import { createMotes } from './motes.js';
 import { createAura } from './aura.js';
 import { createWarm } from './warm.js';
-import { createHint } from './hint.js';
+import { RANK, createHint } from './hint.js';
 import { createWords } from './words.js';
 import { createPanel } from './panel.js';
 import { createMenu } from './menu.js';
@@ -76,7 +76,7 @@ data.together = Math.max(data.together || 0, least(data)); // test links read a 
 if (!Q.has('stage') && !DEV) data.stage = Math.min(data.stage, TOP); // one that had already grown past it keeps its days, so it grows back when TOP goes up
 if (Q.has('maker')) Object.assign(data, { born: data.born || 1, crystals: 60 });
 const own = createOwn({ save: Save, crystals: () => things.count, use: Q.has('maker') ? 'demo' : Q.has('stage') || Q.has('egg') ? 'blank' : 'saved' });
-const save = () => { data.crystals = things.count + things.owed; Save.set('pet', { ...data, jar: things.pile.with([...things.items.filter(o => o.kind === 'crystal').map(o => o.color), ...(things.coming ? [FOOD[data.budOf]] : [])]) }); }; // those still on their way count too
+const save = () => { data.crystals = things.count + things.owed; Save.set('pet', { ...data, jar: things.pile.with([...things.items.filter(o => o.kind === 'crystal').map(o => o.color), ...things.due, ...(things.coming ? [FOOD[data.budOf]] : [])]) }); }; // those still on their way count too
 const U = skinUniforms(), rig = createRig({ scene, U }), ship = createShip({ scene, renderer }), motes = createMotes(scene);
 { // soft reflections of a violet room with a bright window, for wet skin, glass and crystals
   const p = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(), box = (c, k, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };
@@ -96,6 +96,7 @@ const dais = { z: ship.dais.z, r: ship.dais.r, height: 0.6, goal: 0.6 }, hands =
 const ground = (x, z) => Math.hypot(x - ship.dais.x, z - dais.z) < dais.r ? dais.height : 0;
 const things = createThings({ scene, motes, snd: Snd, buzz: hands.buzz, ground }); things.solids = createSolids({ things, snd: Snd, motes }); things.pile.bind(data, () => own.s.spent); things.setCount(data.crystals); things.spent = () => things.count - own.left(); things.fling = (h, o) => fling(h, o); things.onCrystal = () => { save(); hint.done('crystal'); quests.nudge(); hud(); };
 const hint = createHint({ scene, save: Save, snd: Snd, motes, things }), player = { vr: false, eye: EYE.y, head: V().copy(EYE), hands: hands.list };
+{ let told = false; Save.onFail = () => { if (!told) told = hint.flash('Xeno Is Not Being Saved', 'Ask A Grown-Up To Check This Device.', { rank: RANK.mission, secs: 7 }); }; } // once a visit
 const mind = createMind({ rig, things, motes, snd: Snd, U, data, save, player, ground, dais, hint, buzz: hands.buzz, bodyFor, quick: Q.has('fast'), tell: (what, e) => { if (what === 'cuddle' && own.job()?.id === 'loom') warm.done(); quests.tell(what, e); }, wish: () => quests.wish(), onStage: (s) => { Snd.setGrowth((s - 1) / 3); setHeights(); mind.fits(); hud(); } });
 // what he owns: the Maker, its pegs, the glide disc, wishes and jobs
 const jaws = createJaws({ rig, things, motes, snd: Snd, viewer: () => (mode === 'screen' ? EYE : player.head), screen: () => mode === 'screen' });
@@ -189,7 +190,8 @@ const LEVELS = { voice: 1, sfx: 0.9, ship: 0.6 }; let muted = !!Save.json('sound
 addEventListener('visibilitychange', () => { paused = document.hidden && mode === 'screen'; if (mode !== 'menu') Snd.pause(document.hidden); if (document.hidden && data.born && mode !== 'menu') { data.seen = Date.now(); save(); } if (!document.hidden && mode === 'screen') nextDay(); });
 addEventListener('keydown', (e) => { if (e.code !== 'Escape' || e.defaultPrevented) return; if (menu.page) menu.close(); else if (mode === 'screen') menu.open('home'); });
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { $('btnVR').hidden = $('btnVR').disabled = false; $('xrnote').textContent = 'Put the controllers down. Bare hands work best!'; } }).catch(() => {});
-function card() { const s = STAGES[data.stage - 1]; $('sub').textContent = !data.born ? 'Something in this egg chose you. Wake it up.' : `Your ${s.name} is waiting for you.`; $('btnScreen').textContent = matchMedia('(pointer: coarse)').matches ? 'Play With Touch' : 'Play On Screen'; $('facts').innerHTML = data.born ? `<span><b>${s.name}</b>Size ${data.stage} Of ${Math.max(TOP, data.stage)}</span><span><b>${own.left()}</b>Crystals</span><span><b>Day ${dayNumber(data)}</b>Together</span>` : ''; }
+const TROUBLE = { restored: "Xeno's save was damaged, so this is the last good copy.", lost: "A damaged save was put aside. Ask a grown-up before you go on.", full: "The game is not being saved. Ask a grown-up to check this device." };
+function card() { const s = STAGES[data.stage - 1]; $('trouble').textContent = TROUBLE[Save.trouble] || ''; $('sub').textContent = !data.born ? 'Something in this egg chose you. Wake it up.' : `Your ${s.name} is waiting for you.`; $('btnScreen').textContent = matchMedia('(pointer: coarse)').matches ? 'Play With Touch' : 'Play On Screen'; $('facts').innerHTML = data.born ? `<span><b>${s.name}</b>Size ${data.stage} Of ${Math.max(TOP, data.stage)}</span><span><b>${own.left()}</b>Crystals</span><span><b>Day ${dayNumber(data)}</b>Together</span>` : ''; }
 const next = () => { const s = data.stage < TOP && STAGES[data.stage]; return s ? s.name.toLowerCase() : ''; }, status = createStatus({ el: $('status'), onMission: () => menu.open('help', null, 'jobs') });
 function hud() {
   const l = lights(data), fed = data.born ? { n: l.n, of: l.of, color: '#' + (FOOD[l.food] || 0xcfc8ff).toString(16).padStart(6, '0') } : null;

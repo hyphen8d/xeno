@@ -30,6 +30,7 @@ const eu = new THREE.Euler(), rm = new THREE.Matrix4(), SEAT = new THREE.Matrix4
 function pose(k, out) { JOINTS.forEach((q, i) => { const B = BEND[q], m = out[i].copy(LINK[i]); if (B) m.multiply(rm.makeRotationFromEuler(eu.set(-(B[0][0] + (B[1][0] - B[0][0]) * k), B[0][1] + (B[1][1] - B[0][1]) * k, 0))); m.premultiply(i ? out[PARENT[i]] : SEAT); }); return out; }
 { const o = JOINTS.map(() => new THREE.Matrix4()); SEAT.makeRotationFromEuler(new THREE.Euler(0.3, 0.2, 0, 'YXZ')); pose(1, o); SEAT.setPosition(V().setFromMatrixPosition(o[j('thumb-tip')]).lerp(V().setFromMatrixPosition(o[j('index-finger-tip')]), 0.5).negate()); }
 
+const GRACE = 0.25, SWING = 1; // seconds a hand that holds something may be out of the headset's sight; faster than this (metres a second), away from him, it was a throw
 export function createHands({ renderer, scene, dolly, camera }) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x8d84d6, roughness: 0.55 }), glowU = { uGlow: { value: new THREE.Color(0x4dffd2) } };
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, glowU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
@@ -39,7 +40,7 @@ export function createHands({ renderer, scene, dolly, camera }) {
     const hand = renderer.xr.getHand(i), aim = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i); dolly.add(hand, aim, grip);
     const bones = JOINTS.map(() => new THREE.Bone()), skel = GLOVES.map(g => new THREE.Skeleton(bones, g.unbind)), still = new THREE.Matrix4(), mesh = new THREE.SkinnedMesh(GLOVES[1].geometry, mat);
     mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skel[1], still); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
-    const h = { i, on: false, src: null, tip: V(), palm: V(), vel: V(), last: V(), grab: 0, closed: false, dir: V(0, 0, -1), points: [V(), V(), V(), V()], mesh, shut: 0, size: 1, trail: [], bare: false, hot: 0 };
+    const h = { i, on: false, src: null, tip: V(), palm: V(), vel: V(), last: V(), grab: 0, closed: false, dir: V(0, 0, -1), points: [V(), V(), V(), V()], mesh, shut: 0, size: 1, trail: [], bare: false, hot: 0, lost: 0, tossed: false };
     aim.addEventListener('connected', (e) => { h.src = e.data; h.side = -1; }); aim.addEventListener('disconnected', () => { h.src = null; });
     const held = JOINTS.map(() => new THREE.Matrix4()), seat = new THREE.Object3D();
     const wear = (left) => { const s = left ? 0 : 1; if (s !== h.side) { h.side = s; mesh.geometry = GLOVES[s].geometry; mesh.bind(skel[s], still); } };
@@ -68,11 +69,17 @@ export function createHands({ renderer, scene, dolly, camera }) {
     };
     return h;
   });
-  function settle(dt) { for (const h of list) { if (!h.on) { h.closed = false; h.vel.set(0, 0, 0); h.seen = false; h.trail.length = 0; continue; } if (!h.seen) { h.last.copy(h.palm); h.seen = true; } a.copy(h.palm).sub(h.last).divideScalar(Math.max(dt, 1e-3)); h.vel.lerp(a, Math.min(1, dt * 25)); h.last.copy(h.palm); h.trail.push(h.vel.clone()); if (h.trail.length > 6) h.trail.shift(); const was = h.closed; h.closed = was ? h.grab > 0.35 : h.grab > 0.6; h.pressed = h.closed && !was; h.released = !h.closed && was; } }
+  // The headset loses sight of a hand for a moment, mostly in a fast swing. What it holds stays in it; if the hand doesn't come back in time, a swing counts as a throw and anything else is let go
+  function lose(h, dt) {
+    if (h.on) { h.back = h.lost; h.lost = 0; return false; } h.back = 0; if (!h.holding || !h.seen) { h.lost = 0; return false; }
+    if ((h.lost += dt) < GRACE) { h.on = h.mesh.visible = true; h.pressed = h.released = false; return true; }
+    h.lost = 0; let v = null; for (const q of h.trail) if (!v || q.length() > v.length()) v = q; camera.getWorldPosition(a); h.tossed = !!v && v.length() > SWING && a.sub(h.palm).negate().setY(0).dot(v) > 0; return false;
+  }
+  function settle(dt) { for (const h of list) { if (lose(h, dt)) continue; if (!h.on) { h.closed = false; h.vel.set(0, 0, 0); h.seen = false; if (h.tossed) h.tossed = false; else h.trail.length = 0; continue; } if (!h.seen) { h.last.copy(h.palm); h.seen = true; } a.copy(h.palm).sub(h.last).divideScalar(Math.max(dt + (h.back || 0), 1e-3)); h.vel.lerp(a, Math.min(1, dt * 25)); h.last.copy(h.palm); h.trail.push(h.vel.clone()); if (h.trail.length > 6) h.trail.shift(); const was = h.closed; h.closed = was ? h.grab > 0.35 : h.grab > 0.6; h.pressed = h.closed && !was; h.released = !h.closed && was; } }
   return {
     list, glow: glowU.uGlow.value,
     update(dt, mode) { if (mode === 'vr') { dolly.updateMatrixWorld(true); for (const h of list) h.see(dt); } settle(dt); },
-    hide() { for (const h of list) { h.on = h.mesh.visible = false; h.holding = null; } },
+    hide() { for (const h of list) { h.on = h.mesh.visible = false; h.holding = null; h.lost = h.back = 0; } },
     buzz(h, s, ms) { try { h.src?.gamepad?.hapticActuators?.[0]?.pulse(s, ms); } catch (e) {} },
     fling(h, out) { out.set(0, 0, 0); let best = 0; for (const v of h.trail) if (v.length() > best) { best = v.length(); out.copy(v); } return out; }, // the fastest moment of the swing just before letting go
   };

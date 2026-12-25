@@ -23,6 +23,7 @@
   .card button { display: block; width: 100%; margin: 10px 0; padding: 16px; border-radius: 18px; background: #cfc8ff; }
   #btnVR { background: var(--teal); font-size: 32px; } #btnVR[hidden] ~ #btnScreen:enabled { background: var(--teal); } .card button[hidden] { display: none; } .card button:disabled { background: #39335f; color: #8d86b8; cursor: default; }
   .card button:focus-visible, #hud button:focus-visible, a:focus-visible { outline: 4px solid #ffcf87; outline-offset: 3px; }
+  #trouble { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; font: 600 16px/1.35 system-ui, sans-serif; color: var(--ink); background: var(--gold); } #trouble:empty { display: none; }
   .note { font: 600 14px/1.4 system-ui, sans-serif; color: #a79fe0; min-height: 20px; }
   #hud { position: fixed; z-index: 3; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: none; justify-content: space-between; align-items: flex-start; pointer-events: none; }
   #status { width: 252px; border-radius: 20px; background: rgba(14,12,44,.66); pointer-events: auto; overflow: hidden; transition: width .3s; } #status.small { width: 196px; } #status .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; height: auto; padding: 11px 16px; border-radius: 20px; background: none; box-shadow: none; } #who { font-size: 26px; line-height: 1; color: var(--teal); }
@@ -62,6 +63,7 @@
     <h1>Xeno</h1>
     <div class="sub" id="sub">Something in this egg chose you. Wake it up.</div>
     <div class="facts" id="facts"></div>
+    <div id="trouble" role="status"></div>
     <button id="btnVR" data-icon="headset" disabled hidden>Enter VR</button>
     <div class="note" id="xrnote">To play in VR, open this on a Quest.</div>
     <button id="btnScreen" data-icon="resume" disabled>Play On Screen</button>

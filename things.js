@@ -11,7 +11,7 @@
 //   things.orb            the toy in play: the orb, or the glide disc once he has thrown that (things.addDisc())
 //   kind 'toy' is a toy with rules of its own (ribbon.js, wand.js): it hovers where he lets go of it;  things.cupY  how high the toy stand is
 //   things.pile           what lies in the jar (jar.js);  things.coin(hand)     a crystal out of the jar, on its way to the Maker (maker.js);  things.spent = () => how many he has used
-//   things.owed   crystals still on their way to the jar;  things.gem   their shape and material
+//   things.owed   crystals still on their way to the jar;  things.due   colors of gifts Xeno is about to give, already saved as his;  things.gem   their shape and material
 //   things.tidy()         fruit and orb go straight back to their places
 //   a fruit in state 'send' is in Xeno's jaws: meal.js places it. o.tug: still on its stem (pluck.js)
 //   things.recall()       every toy that is out flies back to the stand;  things.out   is one out?;  things.pointStand(ray) is the stand under the pointer, things.nearStand(ray) anywhere on or beside it
@@ -114,5 +114,5 @@ export function createThings({ scene, motes, snd, buzz, ground }) {
       if (o.kind === 'fruit') { pluck.shape(o, dt); o.mesh.visible = o.scale > 0.01; }
     } pluck.update(dt);
   }
-  const api = { gem: { geometry: gemG, material: gemMat }, pile, coming: 0, plea: false, get owed() { return api.coming + items.filter(o => o.kind === 'crystal').length; }, items, add, get cupY() { return cup.position.y; }, addDisc, label, coin, remove, jarAt, set spent(f) { spent = f; setCount(count); }, get orb() { return active; }, collect, get waiting() { return items.find(o => o.kind === 'crystal' && o.state === 'hover') || null; }, plant, stand, P, place, bend: (q) => stems.quaternion.copy(q), float: 0, stands: [], solids: null, setEye, setCount, shed, eat, tidy, recall, pointStand, nearStand, get out() { return items.some(isOut); }, update, seat, fling: () => {}, onCrystal: null, onThrow: null, onTake: null, get count() { return count; } }; setEye(eye); setCount(0); return api;
+  const api = { gem: { geometry: gemG, material: gemMat }, pile, coming: 0, due: [], plea: false, get owed() { return api.coming + api.due.length + items.filter(o => o.kind === 'crystal').length; }, items, add, get cupY() { return cup.position.y; }, addDisc, label, coin, remove, jarAt, set spent(f) { spent = f; setCount(count); }, get orb() { return active; }, collect, get waiting() { return items.find(o => o.kind === 'crystal' && o.state === 'hover') || null; }, plant, stand, P, place, bend: (q) => stems.quaternion.copy(q), float: 0, stands: [], solids: null, setEye, setCount, shed, eat, tidy, recall, pointStand, nearStand, get out() { return items.some(isOut); }, update, seat, fling: () => {}, onCrystal: null, onThrow: null, onTake: null, get count() { return count; } }; setEye(eye); setCount(0); return api;
 }

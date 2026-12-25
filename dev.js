@@ -32,7 +32,7 @@ export function createDev({ scene, hands, things, wear, own, data, rig, U, hint,
     things.setCount(things.count); own.keep(); save(); window.__xeno?.bunk?.refresh?.();
   }
   function load(pet, things0) { // another creature altogether
-    for (const o of things.items.filter(o => o.kind === 'crystal')) things.remove(o);
+    things.due.length = 0; for (const o of things.items.filter(o => o.kind === 'crystal')) things.remove(o);
     refill(data, { ...fresh(), ...pet }); data.together = Math.max(data.together || 0, least(data));
     const blank = createOwn({ save: Save, crystals: () => 0, use: 'blank' }).s; refill(own.s, { ...blank, ...things0, worn: { ...blank.worn, ...things0?.worn } });
     things.setCount(data.crystals || 0); mind.clear(); show(); restage();
