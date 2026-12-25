@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { canvas, clamp, fbm, fromHeight, mix, noise, rnd, rr, smooth, TAU } from './shipkit.js';
 
-const { sin, cos, abs, min, max, pow, sqrt, PI, floor, hypot, atan2 } = Math;
+const { sin, cos, abs, min, max, pow, PI, floor, hypot, atan2 } = Math;
 
 export const LEAF = { plain: [0.75, 0.93], cut: [[0.24, 0], [0.01, 0.45], [0.47, 0.45], [0.24, 1]], broad: (u, v) => [0.52 + u * 0.46, 0.01 + clamp(v) * 0.8] };
 export function leafTexture(aniso) {

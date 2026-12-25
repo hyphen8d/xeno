@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { V, col, lerpC, mix, TAU } from './shipkit.js';
 import { QUILT } from './shippaint.js';
-import { BUNK, SPOTS, bunkMatrix, toRoom } from './bunkplaces.js';
+import { SPOTS, bunkMatrix, toRoom } from './bunkplaces.js';
 
 const { sin, cos, abs, sign, pow, PI } = Math, PALE = col(0xf0d6b6), MID = col(0xb58a78), DEEP = col(0x5c3a4c), GOLD = col(0xf0c078), PLUM = col(0x7a4a86);
 export const RAIL = (x) => 1.6 + 0.12 * cos(x * PI / 2); // the arched rail along the top: how high it is at x

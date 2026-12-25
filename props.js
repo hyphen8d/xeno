@@ -18,7 +18,7 @@ const near = (x, y, z) => { let a = -1, b = -1; for (const s of BEADS) { const d
 // each one says, for a point on the unit ball: how far it sticks out, its colour, and how much light comes through
 const LOOK = {
   gold(x, y, z, u, v) {
-    const a = Math.atan2(z, x), rib = abs(cos(a * 4 + sin(y * 2.2) * 0.35)), edge = 1 - y * y, seam = exp(-pow(rib * 5.2, 2)) * smooth(0, 0.35, edge), [p, q] = cells(u * 44, v * 24, 44, 3), pore = smooth(0.24, 0.1, p), m = fbm(u * 24, v * 12, 4, 24), fleck = smooth(0.66, 0.8, noise(u * 60, v * 30, 60)) * smooth(0.2, 0.9, rib);
+    const a = Math.atan2(z, x), rib = abs(cos(a * 4 + sin(y * 2.2) * 0.35)), edge = 1 - y * y, seam = exp(-pow(rib * 5.2, 2)) * smooth(0, 0.35, edge), [p] = cells(u * 44, v * 24, 44, 3), pore = smooth(0.24, 0.1, p), m = fbm(u * 24, v * 12, 4, 24), fleck = smooth(0.66, 0.8, noise(u * 60, v * 30, 60)) * smooth(0.2, 0.9, rib);
     let c = blend(rgb('f08a1c'), rgb('ffd257'), rib * 0.75 + (m - 0.45) * 1.2); c = blend(c, rgb('e2453a'), smooth(-0.15, -0.95, y) * 0.75); c = blend(c, rgb('fff0b8'), smooth(0.45, 0.95, y) * 0.5); c = blend(c, rgb('a5411a'), fleck * 0.6 + pore * 0.18); c = blend(c, rgb('b8431a'), seam * 0.7);
     return [0.13 * edge * (rib - 0.6) - 0.018 * pore, c, 0.28 + 0.95 * seam + 0.1 * rib];
   },

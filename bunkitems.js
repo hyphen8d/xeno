@@ -11,7 +11,7 @@ import { at, craft, lathe } from './craft.js';
 import { KIND } from './finish.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, abs, min, max, floor, PI } = Math, TAU = PI * 2, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep;
-const BRASS = 0xd9a441, GOLD = 0xffb066, HORN = 0x8d6f86, DARK = 0x2a2550, NAVY = 0x27346e, CREAM = 0xf3e7cf, PLUM = 0x8a2f6b, ROSE = 0x9d3a7b, STAR = 0xffd45e, TEAL = 0x7dffe0;
+const BRASS = 0xd9a441, GOLD = 0xffb066, HORN = 0x8d6f86, NAVY = 0x27346e, CREAM = 0xf3e7cf, PLUM = 0x8a2f6b, ROSE = 0x9d3a7b, STAR = 0xffd45e, TEAL = 0x7dffe0;
 const cone = (r0, r1, h, seg = 8, open = false) => new THREE.CylinderGeometry(r0, r1, h, seg, 1, open), ball = (r, a = 8, b = 6) => new THREE.SphereGeometry(r, a, b), hoop = (r, t, a = 20, b = 5, arc = TAU) => new THREE.TorusGeometry(r, t, b, a, arc), flat = (r, t, a, b) => hoop(r, t, a, b).rotateX(PI / 2), gem = (r) => new THREE.OctahedronGeometry(r);
 const tube = (pts, r, n = 8, seg = 5) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), n, r, seg), rod = (a, b, r, seg = 3) => { const d = V(...b).sub(V(...a)), g = cone(r, r, d.length(), seg, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1), d.clone().normalize())); return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
 const star = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = i * PI / 5 + PI / 2, k = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](cos(q) * k, sin(q) * k); } return new THREE.ShapeGeometry(s); };

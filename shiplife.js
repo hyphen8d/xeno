@@ -47,9 +47,9 @@ export function createBlooms(parent) { // light under Xeno's feet
   const u = { uColor: { value: col(0xffc070) } }, m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     vertexShader: 'attribute float aLife; varying vec2 vQ; varying float vL; void main() { vQ = uv * 2. - 1.; vL = aLife; gl_Position = aLife >= 1. ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform vec3 uColor; varying vec2 vQ; varying float vL; void main() { float d = length(vQ), r = mix(.15, .9, 1. - (1. - vL) * (1. - vL)), k = exp(-pow((d - r) * 7., 2.)) + .7 * exp(-d * d * 14.); gl_FragColor = vec4(uColor * k * (1. - vL) * (1. - vL) * smoothstep(1., .85, d) * .5, 1.); ${OUT} }` }), N); m.name = 'blooms'; m.frustumCulled = false; m.renderOrder = 6; parent.add(m);
-  const o = new THREE.Object3D(), last = V(9, 0, 9); let n = 0, foot = 1;
+  const o = new THREE.Object3D(), last = V(9, 0, 9), warm = new THREE.Color(1, 0.8, 0.5); let n = 0, foot = 1;
   return { update(dt, w) {
-    for (let i = 0; i < N; i++) life.array[i] += dt / 1.9; life.needsUpdate = true; if (w.glow) u.uColor.value.copy(w.glow).lerp(new THREE.Color(1, 0.8, 0.5), 0.35);
+    for (let i = 0; i < N; i++) life.array[i] += dt / 1.9; life.needsUpdate = true; if (w.glow) u.uColor.value.copy(w.glow).lerp(warm, 0.35);
     const d = Math.hypot(w.pos.x - last.x, w.pos.z - last.z), step = 0.24 + w.size * 0.42; if (w.pos.y > 0.04 || d < step) return; const s = (0.1 + 0.2 * w.size) * foot, dx = (w.pos.x - last.x) / d, dz = (w.pos.z - last.z) / d; last.copy(w.pos); foot = -foot; if (d > 2) return;
     o.position.set(w.pos.x - dz * s, 0.014, w.pos.z + dx * s); o.scale.setScalar(0.13 + 0.34 * w.size); o.updateMatrix(); m.setMatrixAt(n, o.matrix); m.instanceMatrix.needsUpdate = true; life.array[n] = 0; n = (n + 1) % N;
   } };

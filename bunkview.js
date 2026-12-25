@@ -9,7 +9,7 @@
 //   view.onMore = (slot) => {}                  See More: the Maker, open at that shelf;  view.onSit = () => {}
 import * as THREE from 'three';
 import { SHELVES } from './own.js';
-import { BUNK, SPOTS, spotAt, toRoom } from './bunkplaces.js';
+import { BUNK, SPOTS, toRoom } from './bunkplaces.js';
 import { STANDING } from './stature.js';
 import { COLORS, button, createBoard, text } from './ui.js';
 
