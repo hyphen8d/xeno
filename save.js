@@ -5,6 +5,9 @@
 //   - Add a new key to KEYS below. Names not listed here are refused (logged, nothing written).
 //   - Never change what an existing key holds in place. Bump SCHEMA and add a step to MIGRATE. Before any migration
 //     runs, every xeno:* value is copied to 'xeno:backup'.
+//   - Three guards look after the creature. An old tab never saves over newer progress: it loads again (stale). A save that can't be read is put
+//     aside in 'xeno:damaged' and the last good copy, 'xeno:good', takes its place (mend); that copy is made every time the game opens. And
+//     Save.trouble says what is wrong, for the start screen and the tip card.
 //   - Test flags must not write saves: any flag in TEST_FLAGS turns every write off.
 //   - Dev mode (?dev=1, dev.js) plays on a second set of keys, 'xeno-dev:...', so it can write as much as it likes. Only Real at the
 //     bottom reaches Colson's own save from there.
@@ -37,38 +40,64 @@ const SCHEMA_KEY = DEV ? 'xeno-dev:schema' : 'xeno:schema', BACKUP_KEY = DEV ? '
     if (b?.in) { delete b.in.dial; if (b.in.lamp === 'emberlamp') { if (o?.items?.includes('tidelamp')) b.in.lamp = 'tidelamp'; else delete b.in.lamp; } ls.setItem(KEYS.bunk, JSON.stringify(b)); }
   },
 };
+const PARTS = ['pet', 'hints', 'own', 'bunk'], GOOD_KEY = DEV ? 'xeno-dev:good' : 'xeno:good', DAMAGED_KEY = DEV ? 'xeno-dev:damaged' : 'xeno:damaged';
 const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const full = (n) => { const k = KEYS[n]; if (!k) console.error(`save.js: unknown save key "${n}" (add it to KEYS)`); return k; };
 export const Save = {
   testing,
-  json(n, fallback = null) { const k = full(n); if (!k || !ls) return fallback; try { const v = ls.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
-  set(n, v) { const k = full(n); if (!k || !ls || testing) return; try { ls.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  get trouble() { return trouble; }, onFail: null, // 'restored': the last good copy is in use;  'lost': there was no good copy;  'full': nothing is being saved. onFail() at every save that didn't work
+  json(n, fallback = null) { const k = full(n); if (!k || !ls) return fallback; try { const v = known[k] = ls.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+  set(n, v) { const k = full(n); if (!k || testing) return; if (stale) { old(); return; } if (!ls || locked) { fail(); return; }
+    try { const now = ls.getItem(k), s = JSON.stringify(v); if (PARTS.includes(n) && k in known && now !== null && now !== known[k]) { old(); return; } ls.setItem(k, s); known[k] = s; if (trouble === 'full') trouble = null; } catch (e) { fail(); }
+  },
 };
+// ---- an old tab: another one has saved since this one read or wrote. It saves nothing from then on, and loads again as soon as he is looking at it
+const known = {}; let stale = false, locked = false, trouble = ls || testing ? null : 'full';
+function fail() { trouble = 'full'; Save.onFail?.(); }
+function old() { stale = true; if (!document.hidden && document.hasFocus()) location.reload(); }
+function check() { if (!ls || testing) return; if (!stale) stale = PARTS.some(p => { const v = ls.getItem(KEYS[p]); return KEYS[p] in known && v !== null && v !== known[KEYS[p]]; }); if (stale && !document.hidden) location.reload(); }
+addEventListener('storage', (e) => { if (!testing && PARTS.some(p => KEYS[p] === e.key) && e.newValue !== known[e.key]) stale = true; }); // no reload yet: the other tab may save every few seconds
+addEventListener('visibilitychange', check); addEventListener('focus', check); addEventListener('pageshow', (e) => { if (e.persisted) check(); }); addEventListener('pointerdown', () => { if (stale) location.reload(); }, true);
+// ---- a damaged save
+const list = (v) => v == null || Array.isArray(v), FORM = { pet: (o) => [1, 2, 3, 4].includes(o.stage), own: (o) => list(o.items) && list(o.toys) };
+const reads = (p, v) => { try { const o = JSON.parse(v); return o === null || (typeof o === 'object' && !Array.isArray(o) && (FORM[p]?.(o) ?? true)); } catch (e) { return false; } };
+const parts = () => { const data = {}; for (const p of PARTS) { const v = ls.getItem(KEYS[p]); if (v !== null) data[p] = v; } return { at: new Date().toISOString(), schema: ls.getItem(SCHEMA_KEY), data }; };
+const read = (k) => { try { return JSON.parse(ls.getItem(k)); } catch (e) { return null; } };
+function mend() { // before anything reads the save: what can't be read goes aside first, then the last good copy comes back
+  if (!ls || testing) return; const now = parts(), bad = Object.keys(now.data).filter(p => !reads(p, now.data[p])); if (!bad.length) return;
+  try {
+    const was = read(DAMAGED_KEY); ls.setItem(DAMAGED_KEY, JSON.stringify([now, ...(Array.isArray(was) ? was : [])].slice(0, 3)));
+    const good = read(GOOD_KEY), all = !!good?.data?.pet && (bad.includes('pet') || good.schema !== now.schema); // what he owns and what it cost belong to the creature, so they come back together
+    for (const p of all ? PARTS : bad) { const v = good?.data?.[p]; if (v == null) ls.removeItem(KEYS[p]); else ls.setItem(KEYS[p], v); } if (all && good.schema !== null) ls.setItem(SCHEMA_KEY, good.schema);
+    if (bad.some(p => p !== 'hints')) trouble = bad.every(p => good?.data?.[p] != null) ? 'restored' : 'lost';
+  } catch (e) { locked = true; trouble = 'full'; console.warn('save.js: a damaged save could not be put aside, so nothing is written over it', e); }
+}
+function keepGood() { if (!ls || testing || locked) return; const now = parts(); try { if (now.schema === String(SCHEMA) && JSON.parse(now.data.pet || 'null')?.born && Object.keys(now.data).every(p => reads(p, now.data[p]))) ls.setItem(GOOD_KEY, JSON.stringify(now)); } catch (e) {} }
 function migrate() {
-  if (!ls || testing) return;
+  if (!ls || testing || locked) return; const data = {};
   try {
     const from = +ls.getItem(SCHEMA_KEY) || 0; if (from >= SCHEMA) return;
-    const data = {}; for (const k of Object.values(KEYS)) { const v = ls.getItem(k); if (v != null) data[k] = v; }
+    for (const k of Object.values(KEYS)) { const v = ls.getItem(k); if (v != null) data[k] = v; }
     if (Object.keys(data).length) ls.setItem(BACKUP_KEY, JSON.stringify({ schema: from, at: new Date().toISOString(), data }));
     for (let n = from + 1; n <= SCHEMA; n++) MIGRATE[n]?.();
     ls.setItem(SCHEMA_KEY, String(SCHEMA));
-  } catch (e) { console.error('save.js: migration failed, old save left as it was', e); }
+  } catch (e) { try { for (const k in data) ls.setItem(k, data[k]); } catch (e2) {} console.error('save.js: migration failed, old save left as it was', e); } // a step that was already done is undone too
 }
-migrate();
+mend(); migrate(); keepGood();
 
 // Colson's own save, as seen from dev mode. Without ?dev=1 none of this does anything.
 //   Real.pet()       his creature, only to look at       Real.copy()   play on a copy of it in dev mode
 //   Real.reset()     start it over: pet, hints and things go into 'xeno:kept' first (the last 5 resets stay there)
 //   Real.kept()      the creature that Real.restore() would put back; one hatched since then is kept in its place
-const KEPT_KEY = 'xeno:kept', PARTS = ['pet', 'hints', 'own', 'bunk'];
+const KEPT_KEY = 'xeno:kept';
 const kept = () => { try { return JSON.parse(ls.getItem(KEPT_KEY)) || []; } catch (e) { return []; } };
 const pack = () => { const data = {}; for (const p of PARTS) { const v = ls.getItem(REAL[p]); if (v != null) data[p] = v; } return { at: new Date().toISOString(), schema: ls.getItem('xeno:schema'), data }; };
 const petOf = (s) => { try { const p = JSON.parse(s || 'null'); return p?.born ? p : null; } catch (e) { return null; } };
-const unpack = (o) => { for (const p of PARTS) if (o.data[p] == null) ls.removeItem(REAL[p]); else ls.setItem(REAL[p], o.data[p]); if (o.schema == null) ls.removeItem('xeno:schema'); else ls.setItem('xeno:schema', o.schema); };
+const unpack = (o) => { ls.removeItem('xeno:good'); /* the copy of another creature */ for (const p of PARTS) if (o.data[p] == null) ls.removeItem(REAL[p]); else ls.setItem(REAL[p], o.data[p]); if (o.schema == null) ls.removeItem('xeno:schema'); else ls.setItem('xeno:schema', o.schema); };
 const on = DEV && !!ls;
 export const Real = {
   pet: () => (on ? petOf(ls.getItem(REAL.pet)) : null), kept: () => (on ? petOf(kept()[0]?.data.pet) : null),
-  copy() { if (!Real.pet()) return false; for (const p of PARTS) { const v = ls.getItem(REAL[p]); if (v == null) ls.removeItem(KEYS[p]); else ls.setItem(KEYS[p], v); } const n = ls.getItem('xeno:schema'); if (n == null) ls.removeItem(SCHEMA_KEY); else ls.setItem(SCHEMA_KEY, n); migrate(); return true; },
+  copy() { if (!Real.pet()) return false; for (const p of PARTS) { const v = ls.getItem(REAL[p]); if (v == null) ls.removeItem(KEYS[p]); else ls.setItem(KEYS[p], v); } const n = ls.getItem('xeno:schema'); if (n == null) ls.removeItem(SCHEMA_KEY); else ls.setItem(SCHEMA_KEY, n); migrate(); for (const p of PARTS) known[KEYS[p]] = ls.getItem(KEYS[p]); return true; },
   reset() { if (!Real.pet()) return false; try { ls.setItem(KEPT_KEY, JSON.stringify([pack(), ...kept()].slice(0, 5))); } catch (e) { return false; } unpack({ data: {}, schema: ls.getItem('xeno:schema') }); return true; }, // no copy, no reset
   restore() {
     const [o, ...rest] = kept(); if (!on || !petOf(o?.data.pet)) return false; const now = Real.pet() ? [pack()] : [];

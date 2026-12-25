@@ -49,4 +49,4 @@ More games for Colson are at [hyphen8d.github.io/xr](https://hyphen8d.github.io/
 - **Headset:** bare hands work best (pinch or make a fist to grab), and controllers work too (grip or trigger; right stick turns, left stick steps). It is made for **standing in one spot**: no walking, nothing to pick up off the floor. Everything comes to your own height, child or grown-up, and follows when you stand up, sit down or hand the headset to someone else (bending down to pet Xeno changes nothing). Playing in a chair works too.
 - **Computer, iPad or phone:** press and drag on Xeno to pet it, drag a fruit to its mouth, drag the orb and flick up to throw it, drag anywhere else to look around. Escape opens and closes the menu.
 
-Xeno is saved on the device you play on, so a Quest and an iPad each have their own.
+Xeno is saved on the device you play on, so a Quest and an iPad each have their own. The game keeps a second copy there and goes back to it if the save is ever damaged, and says so on the start screen. If Xeno is open in two tabs, the older one loads the newer save instead of writing over it.

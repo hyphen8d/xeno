@@ -23,6 +23,7 @@ const PARTS = [
   ['maker'],
   ['bunk'],
   ['nest', 'saved progress'],
+  ['guards'],
   ['dev'],
   ['life'],
 ];
@@ -222,7 +223,7 @@ function check(name, t) {
           const r = await t.page.evaluate((egg) => {
             const X = window.__xeno, run = (s, until) => { for (let i = 0; i < s * 30; i++) { X.step(1 / 30); if (until?.()) return true; } return !until; }; X.renderer.setAnimationLoop(null); // stepped by hand, so slow machines see the same thing
             const out = {}; if (egg) { X.egg.warm = 1; out.hatched = run(12, () => X.state === 'home'); } else out.hatched = run(12, () => X.state === 'home');
-            X.data.foundOn = X.data.digOn = X.mind.day(); X.data.digs = 9; // no crystals it finds or digs up by itself, so the counts below are exact
+            X.data.foundOn = X.data.digOn = X.mind.day(); X.data.digs = 9; X.things.due.length = 0; // no crystals it finds or digs up by itself, and no welcome gift (its timer can't run in here), so the counts below are exact
             const f = X.things.items.find(o => o.kind === 'fruit'), V = X.THREE.Vector3; f.state = 'held'; f.hand = { holding: f, tip: new V(0, X.player.eye - 0.35, -0.25), dir: new V(0, 0, -1), i: 0, trail: [] };
             out.ate = run(8, () => { if (f.hand) f.hand.tip.lerp(X.rig.mouth, 0.06); return X.state === 'eat'; }) && run(8, () => X.data.meals.at(-1) === f.food && X.data.light?.food === f.food) && run(25, () => X.state === 'home'); run(8);
             { // picking: the fruit hangs on, stretches and pops off; let go too early, it stays on the plant; let go at its lips, it still eats. The second meal is the short one
@@ -300,6 +301,36 @@ function check(name, t) {
           ? ok('played and reloaded: creature, crystals, jar, items, toys, bunk and photo are all there') : fail(`${name}: after playing ${JSON.stringify(r)}`);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await t.page.close();
+    }
+    if (mine('guards')) {
+      // What keeps his creature safe: an old tab, a damaged save, a gift cut short. And a throw the headset lost sight of, and sound that comes back
+      const name = 'guards'; console.log(name); const pet = { born: 1, jar: 'yyyyy', stage: 2, together: 8, from: null, counted: '', light: null, bud: 0, crystals: 5, meals: ['gold'], budOf: '', fav: 'top', fetches: 9, day: '2026-01-01', days: 9, dayPet: 0, dayFetch: 0, seen: 1 };
+      const own = { spent: 0, bank: 0, items: ['cap'], worn: {}, free: 0, job: 1, jobN: 0, toys: [] }, S = { 'xeno:schema': '4', 'xeno:pet': JSON.stringify(pet), 'xeno:own': JSON.stringify(own) }, better = JSON.stringify({ ...pet, stage: 3, together: 15, crystals: 30 });
+      const ctx = await browser.newContext(), t = await open(ctx, base, '', { seed: S }), ready = () => t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }).then(() => t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null)));
+      const put = async (o) => { await t.page.evaluate((o) => { localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }, o); await t.page.reload(); await ready(); };
+      const look = () => t.page.evaluate(() => { const j = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return 'unreadable'; } }; return { pet: j('xeno:pet'), own: j('xeno:own'), good: j('xeno:good'), damaged: j('xeno:damaged'), stage: __xeno.data.stage, born: __xeno.data.born, note: document.querySelector('#trouble').textContent }; });
+      const is = (yes, what, r) => (yes ? ok(what) : fail(`${name}: not so: ${what} ${JSON.stringify(r)}`));
+      try {
+        await ready(); let r = await look(); is(r.good?.data.pet === S['xeno:pet'] && !r.note, 'opening the game keeps a good copy', r);
+        await t.page.evaluate(() => __xeno.start('screen')); const other = await ctx.newPage(); await other.goto(base + 'icons.js'); await other.evaluate((v) => localStorage.setItem('xeno:pet', v), better); await other.close();
+        await t.page.evaluate(() => { try { __xeno.stop(); } catch (e) {} }).catch(() => {}); await t.page.waitForFunction(() => window.__xeno?.ready && __xeno.data.stage === 3, null, { timeout: 60000 }); await ready(); r = await look(); is(r.pet.stage === 3 && r.pet.crystals === 30, 'an old tab loads the newer save instead of writing over it', r);
+        await put({ ...S, 'xeno:good': JSON.stringify({ schema: '4', data: { pet: better, own: S['xeno:own'] } }), 'xeno:pet': better.slice(0, -9) }); r = await look(); is(r.stage === 3 && r.pet.crystals === 30 && r.damaged[0].data.pet === better.slice(0, -9) && /good copy/.test(r.note), 'a damaged creature comes back from the good copy', r);
+        await put({ ...S, 'xeno:pet': '{"born":1,' }); r = await look(); is(!r.born && r.damaged[0].data.pet === '{"born":1,' && /grown-up/.test(r.note), 'without a good copy the damaged save is put aside', r);
+        await put({ ...S, 'xeno:good': JSON.stringify({ schema: '4', data: { pet: S['xeno:pet'], own: S['xeno:own'] } }), 'xeno:pet': better, 'xeno:own': '{bad' }); r = await look(); is(r.stage === 3 && r.own.items[0] === 'cap', 'damaged things come back and the creature stays as it was', r);
+        await put(S); r = await t.page.evaluate(() => { const X = __xeno; X.start('screen'); for (let i = 0; i < 2000 && X.state !== 'home'; i++) X.step(1 / 30); const p = JSON.parse(localStorage.getItem('xeno:pet')); return { day: p.day === X.mind.day(), crystals: p.crystals, jar: p.jar.length }; }); is(r.day && r.crystals === 8 && r.jar === 8, 'the gifts are saved together with the day', r);
+        await t.page.waitForTimeout(2200); r = await t.page.evaluate(() => { const X = __xeno; for (let i = 0; i < 150; i++) X.step(1 / 30); X.stop(); return { due: X.things.due.length, crystals: JSON.parse(localStorage.getItem('xeno:pet')).crystals }; }); is(!r.due && r.crystals === 8, 'and counted once', r);
+        await put(S); r = await t.page.evaluate(() => { // a throw at 72 pictures a second; the headset loses the hand for some of them, or for good
+          const X = __xeno, V = X.THREE.Vector3, out = {}, [h, other] = X.hands.list, at = new V(0.3, 1.2, 0.2); let k = 0, on = true; X.start('vr'); other.see = () => { other.on = false; }; h.see = () => { h.on = on; if (!on) return; h.tip.copy(at); h.palm.copy(at); h.points.forEach(p => p.copy(at)); h.dir.set(0, 0, -1); h.grab = k; };
+          const run = (s) => { for (let i = 0; i < s * 72; i++) X.step(1 / 72); }, o = X.things.orb; run(12);
+          for (const [id, lose, move] of [['none', 0, 1], ['short', 3, 1], ['gone', 99, 1], ['still', 99, 0]]) {
+            X.stations.go('play'); run(4); if (o.state !== 'rest') { X.things.recall(); run(5); } on = true; at.copy(o.pos); k = 0; run(0.3); k = 1; run(0.3); const held = o.state; at.set(0.3, 1.25, -0.1); run(0.6);
+            for (let i = 0; i < 12; i++) { at.z -= 0.035 * move; at.y += 0.008 * move; on = !(i >= 6 && i < 6 + lose); X.step(1 / 72); } if (lose < 90) { on = true; k = 0; X.step(1 / 72); } else for (let i = 0; i < 40 && o.state === 'held'; i++) X.step(1 / 72);
+            out[id] = [held, o.state, +o.vel.length().toFixed(2)]; run(6); on = true; k = 0; at.set(0.3, 1.2, 0.2); run(4);
+          } return out; });
+        is(r.none[2] > 2 && r.short[2] > 2 && r.gone[2] > 1.5 && r.still[2] < 0.5 && Object.values(r).every(v => v[0] === 'held' && v[1] !== 'held'), 'a throw still flies when the headset loses the hand, and a still hand only lets go', r);
+        r = await t.page.evaluate(async () => { const c = (await import('./audio.js')).XenoAudio.ctx; await c.suspend(); const was = c.state; dispatchEvent(new Event('pointerdown')); await new Promise(r => setTimeout(r, 600)); return [was, c.state]; }); is(r[0] === 'suspended' && r[1] === 'running', 'a touch brings the sound back', r);
+      } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
+      check(name, t); await ctx.close();
     }
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? `\n${fails.length} problem(s)` : '\nall good');

@@ -302,6 +302,10 @@ function createAudio() {
   }
 
   const wake = () => { if (ctx.state !== 'running') ctx.resume?.()?.catch?.(() => {}); };
+  // an iPad may leave the sound off after another app or a call, or say it is running while its clock stands still. Every touch tries again
+  let clock = -1, stood = 0; const still = (dt) => { if (ctx.currentTime !== clock) { clock = ctx.currentTime; stood = 0; } else stood += dt; };
+  const revive = () => { if (!ctx || paused) return; if (ctx.state === 'running' && stood > 1) { stood = 0; ctx.suspend().then(() => { if (!paused) wake(); }).catch(() => {}); } else wake(); };
+  if (typeof window !== 'undefined') for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(e, revive, true);
   const opts = (o) => ({ at: o?.at, vol: clamp(o?.vol ?? 1, 0, 2), pitch: clamp(o?.pitch ?? 1, 0.25, 4), power: clamp(o?.power ?? 1), wait: clamp(o?.wait ?? 0) });
   return {
     moods: Object.keys(MOODS), sounds: Object.keys(SOUNDS),
@@ -330,7 +334,7 @@ function createAudio() {
     pause(v) { paused = !!v; if (!ctx) return; if (paused) ctx.suspend?.()?.catch?.(() => {}); else wake(); },
     get ctx() { return ctx; },
     update(dt) {
-      if (!ctx || paused) return;
+      if (!ctx || paused) return; still(dt);
       tidy(); listen(); if (head) place(throatOut, head);
       // the purr builds over a second of stroking and lingers after; the brush follows the hand
       const step = clamp(dt, 0, 0.1), on = stroke > 0.02;
