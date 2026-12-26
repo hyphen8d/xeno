@@ -1,6 +1,6 @@
 # Developing Xeno
 
-How the code is put together, how to run and check it, and the links for testing. New here? Start with the [README](../README.md).
+How the code is put together, how to run and check it, and the links for testing. New here? Start with the [README](../README.md), then the [full guide](GUIDE.md), which explains every feature (and spoils the surprises).
 
 **Jump to:** [Ground rules](#ground-rules) · [Test links](#test-links) · [Dev mode](#dev-mode) · [Run it locally](#run-it-locally) · [How it is made](#how-it-is-made)
 
@@ -25,7 +25,7 @@ All of them are also buttons in the hub's Test Mode panel: open [`/xr/?test=1`](
 
 ## Dev mode
 
-Open [`?dev=1`](https://hyphen8d.github.io/xeno/?dev=1) (or tap **Early Access - Alpha 1** at the bottom right of the game 5 times quickly, or **Xeno Dev Mode** in the hub's Test Mode panel). **Leave Dev Mode** in the panel goes back to the real Xeno. It plays on its own save (`xeno-dev:...`), so the real creature is never touched.
+Open [`?dev=1`](https://hyphen8d.github.io/xeno/?dev=1) (or tap **Early Access - Beta 1** at the bottom right of the game 5 times quickly, or **Xeno Dev Mode** in the hub's Test Mode panel). **Leave Dev Mode** in the panel goes back to the real Xeno. It plays on its own save (`xeno-dev:...`), so the real creature is never touched.
 
 - **On a screen:** the yellow **Dev** button, or the **`** key. **In the headset:** touch the **Dev** tag in front of you on the right, or press **B** or **Y**, then press the board with a fingertip.
 - **Size** jumps to the egg or any size, and **Start Over** clears everything. **Days** adds or removes days, finishes today, or skips to the next visit. **Crystals** adds or spends crystals, fills Xeno with light, makes it dig, and lets it make another heart crystal. **Things** makes or takes away hats, collars, skins and toys, and wakes the Maker.
@@ -44,7 +44,9 @@ Then open http://localhost:8000/. Computer and touch play work locally. VR needs
 
 `stature.js` measures how high the player's eyes are in the headset; `setHeights()` in `main.js` sets everything to it. Check anything new within reach at three eye heights: 1.1 m (a child in a chair), 1.32 m (an 11-year-old standing) and 1.64 m (a grown-up standing).
 
-`ui.js` holds the shared colors, text and buttons, and `createBoard()`, a headset panel pressed with a fingertip. `icons.js` draws the glyph on every button: give a page button `data-icon="feed"`, or a headset button `icon: 'feed'`. `help.js` lists the Help cards and when each one shows, `menu.js` is the menu on a screen and `panel.js` the same in the headset. The card pictures in `help/` are taken in the game itself: run `node tools/helpcards.cjs` (or `node tools/helpcards.cjs maker,crystal`) when the look of things changes.
+`ui.js` holds the shared colors, text and buttons, and `createBoard()`, a headset panel pressed with a fingertip. `icons.js` draws the glyph on every button: give a page button `data-icon="feed"`, or a headset button `icon: 'feed'`. `help.js` lists the Help cards and when each one shows, `menu.js` is the menu on a screen and `panel.js` the same in the headset. The card pictures in `help/` are taken in the game itself: run `node tools/helpcards.cjs` (or `node tools/helpcards.cjs maker,crystal`) when the look of things changes. The README's pictures in `docs/pictures/` come from `node tools/helpcards.cjs --readme`; their shots are in `tools/readmeshots.cjs`.
+
+Parked, still in the code: Titan, the fourth size (`TOP` in `care.js`; only `?stage=4` and dev mode show it), and Xeno's daily wish, a crystal it finds by itself on a walk, and coming to a hand held out and still (`ON` in `care.js`).
 
 `signs.js` runs the floor ring, the size lamps and the door, on top of the room in `ship.js`. What is behind the door isn't decided, so nothing should hint at it.
 
