@@ -80,7 +80,7 @@ Open **[hyphen8d.github.io/xeno](https://hyphen8d.github.io/xeno/)** on the devi
 | --- | --- | --- |
 | **Start** | Open the page in the Quest's browser, then **Enter VR** | **Play On Screen** |
 | **Pet Xeno** | Move your hand over it | Press and drag on it |
-| **Feed, Play, Make** | Point at the name and pinch, or touch it | Tap the button, or the thing itself |
+| **Feed, Play, Make** | Press the button on the panel to your left, or point at the name and pinch | Tap the button, or the thing itself |
 | **Give it fruit** | Pinch a fruit and hold it to Xeno's mouth | Drag the fruit to its mouth |
 | **Throw** | Grab the orb and throw it | Drag the orb and flick up |
 | **Look around** | Just look | Drag anywhere else |

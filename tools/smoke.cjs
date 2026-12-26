@@ -194,6 +194,10 @@ async function runAll() {
           out.home = run(15, () => X.state === 'home' && R.pos.y < 0.02 && off(R.pos) > NEST.rim + 0.5); const o = X.things.orb; o.state = 'free'; o.t = 0; o.pos.set(NEST.x, 0.8, NEST.z); o.vel.set(0, 0, 0); out.tossed = run(8, () => off(o.pos) > NEST.rim && o.pos.y < 0.3); return out;
         });
         r.state === 'sleep' && r.size > 0.89 && r.reach < r.rim ? ok('a full-grown Xeno sleeps curled up inside its nest') : fail(`${name}: asleep it does not fit ${JSON.stringify(r)}`);
+        const grin = await t.page.evaluate(() => { // the widest grin stays out of its eyes, at every size he can meet
+          const X = window.__xeno, V = X.THREE.Vector3, r = X.rig, v = new V(), M = new X.THREE.Matrix4(), out = []; return import('./anatomy.js').then(({ anatomy, grow }) => { const was = [r.anatomy, r.skin.geometry]; for (const a of [0, 0.35, 0.7]) { const A = anatomy(a), it = grow(A, 0.036); let g; do g = it.next(); while (!g.done); r.wear(A, g.value); const k = g.value.attributes.mark, E = A.eyes.map(e => e.p.clone().sub(A.P.head)); let low = 9; for (const mouth of [0, 0.3, 1]) { for (let i = 0; i < 60; i++) { Object.assign(r.want, { grin: 1, smile: 0, mouth, jaw: 0, hold: 0 }); r.update(1 / 30, i / 30); } X.scene.updateMatrixWorld(true); M.copy(r.headBone.matrixWorld).invert(); for (let i = 0; i < k.count; i++) if (k.getY(i) > 0.2) { r.skin.getVertexPosition(i, v); r.skin.localToWorld(v).applyMatrix4(M); for (const e of E) low = Math.min(low, (v.distanceTo(e) - A.eyes[0].r * 1.07) / A.R); } } if (low < 0) out.push(`${a}: ${low.toFixed(3)}`); } r.wear(...was); return out; });
+        });
+        !grin.length ? ok('a wide grin stays out of its eyes') : fail(`${name}: the grin cuts into the eyes ${grin.join(', ')}`);
         r.home && r.tossed ? ok('it jumps out when it wakes, and the nest tosses a ball back out') : fail(`${name}: ${JSON.stringify(r)}`);
         // in the headset: standing still, a hand gets to every fruit and toy, for a child in a chair, an 11-year-old and a grown-up. Arms from the shoulder to a pinch, in metres
         const far = await t.page.evaluate(() => {
@@ -202,6 +206,16 @@ async function runAll() {
           return { n, out };
         });
         far.n >= 18 && !far.out.length ? ok('every fruit and toy is within reach standing still, at three heights') : fail(`${name}: reach ${JSON.stringify(far)}`);
+        // calling things over without aiming: the panel's buttons are within reach and work, and pointing at the bunk isn't caught by the toy stand
+        const call = await t.page.evaluate(() => {
+          const X = window.__xeno, V = X.THREE.Vector3, run = (s) => { for (let i = 0; i < s * 30; i++) X.step(1 / 30); }, out = [], h = X.hands.list[0], hide = () => { h.on = h.mesh.visible = false; }; for (const q of X.hands.list) q.see = () => { q.on = q.mesh.visible = false; };
+          const press = (id) => { const q = X.panel.at(id, new V()), n = new V(0, X.player.eye, 0).sub(q).normalize(); let i = 0; h.see = (dt) => { h.reach(q.clone().addScaledVector(n, i < 25 ? 0.12 - i * 0.005 : 0.2), 0, dt); for (const p of h.points) p.copy(h.tip); i++; }; run(1.2); h.see = hide; run(0.2); };
+          for (const [eye, arm] of [[1.1, 0.55], [1.32, 0.57], [1.64, 0.7]]) { X.start('vr'); X.camera.position.set(0, eye, 0); run(3); for (const id of ['feed', 'play', 'make', 'bunk']) { const d = X.panel.at(id, new V()).distanceTo(new V(-0.15, eye * 0.887, 0)); if (d > arm) out.push(`${id} button at ${eye}: ${Math.round((d - arm) * 100)} cm too far`); } }
+          for (const id of ['feed', 'play', 'make']) { press(id); if (X.stations.on !== id) out.push(`${id} did not come: ${X.stations.on}`); run(6); } press('make'); if (X.stations.on) out.push('a second press did not send it home'); run(4);
+          const at = new V(0.18, 1.1, -0.38); h.see = (dt) => { h.reach(at.clone(), 0, dt); h.palm.copy(at); h.dir.copy(X.bunk.mids.bed).sub(at).normalize(); }; for (const x of [-0.8, 0, 0.8]) { const p = X.bunk.group.localToWorld(new V(x, 0.5, 0)); h.see = (dt) => { h.reach(at.clone(), 0, dt); h.palm.copy(at); h.dir.copy(p).sub(at).normalize(); }; run(0.5); if (!X.view.over[0] || X.stations.taken[0]) out.push(`pointing at the bunk at ${x} misses it`); } h.see = hide; run(0.5);
+          press('bunk'); run(1); if (!X.view.sat) out.push('the Bunk button did not take him there'); X.view.rise(); run(1); X.stop(); return out;
+        });
+        !call.length ? ok('the panel calls everything over, within reach at three heights, and pointing finds the bunk') : fail(`${name}: calling ${call.join(', ')}`);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await t.page.close();
     }

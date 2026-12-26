@@ -4,10 +4,11 @@
 //   view.open(slot | null)  view.close(now)  view.on      on a screen; slot: the place to start with
 //   view.view(camera, dt)                       after bench.view: glides from there to the bunk and back;  view.k  how far
 //   view.point(ray)  view.tap(slot)             the places under the pointer while it is open: the first tap picks one, the next one uses it
-//   view.sit()  view.rise()  view.sat           in the headset;  view.tall  he is there on his feet;  view.over[i]  hand i points at the bunk
+//   view.sit()  view.rise()  view.sat           in the headset;  view.tall  he is there on his feet;  view.over[i]  hand i points right at the bunk;  view.aimed[i]  at or just beside it: what it points at, or null
 //   view.reach(dt, hands)                       in the headset, every frame
 //   view.onMore = (slot) => {}                  See More: the Maker, open at that shelf;  view.onSit = () => {}
 import * as THREE from 'three';
+import { aimRay } from './aim.js';
 import { SHELVES } from './own.js';
 import { BUNK, SPOTS, toRoom } from './bunkplaces.js';
 import { STANDING } from './stature.js';
@@ -20,7 +21,7 @@ const CSS = `body[data-view="bunk"] #hud { visibility: hidden; } #bunkcard .acts
 @media (max-width: 480px) { #bunkcard .acts { gap: 12px; } #bunkcard .acts button { font-size: 19px; } #bunkcard .done { width: 104px; } }
 @media (max-height: 480px) { #bunkcard .acts { gap: 12px; } #bunkcard .acts button { height: 50px; font-size: 18px; } #bunkcard .done { width: 92px; } #bunkcard .pair button { height: 40px; font-size: 16px; } }`;
 
-export function createBunkView({ scene, camera, dolly, bunk, own, snd, buzz }) {
+export function createBunkView({ scene, camera, dolly, bunk, own, snd, buzz, aim }) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div'); el.id = 'bunkcard'; el.className = 'bench'; el.innerHTML = `<div class="card"><div class="chips">${SLOTS.map(s => `<button data-icon="${ICON[s]}" data-slot="${s}">${SPOTS[s].name}</button>`).join('')}</div><div class="row"><button class="flip" data-icon="prev" aria-label="Previous"></button><div class="mid"><div class="name"></div><div class="info" aria-live="polite"></div></div><button class="flip" data-icon="next" aria-label="Next"></button></div><div class="dots"></div><div class="acts"><button class="go"></button><button class="done" data-icon="done">Done</button></div><div class="pair"><button class="away" data-icon="away">Put Away</button><button class="more" data-icon="more">See More</button></div></div>`;
   document.body.append(el); const $ = (q) => el.querySelector(q), [prev, next] = el.querySelectorAll('.flip'), go = $('.go'), box = $('.card'), chips = [...el.querySelectorAll('.chips button')];
@@ -53,7 +54,7 @@ export function createBunkView({ scene, camera, dolly, bunk, own, snd, buzz }) {
 
   // ---- in the headset: a fade, and he is there. The world moves, he doesn't
   const veil = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), new THREE.MeshBasicMaterial({ color: 0x05031a, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false })); veil.renderOrder = 99; veil.frustumCulled = false; veil.visible = false; scene.add(veil);
-  let dark = 0, swap = null, sat = false, tall = false; const back = { p: V(), r: 0 }, head = V(), dir = V(), over = [false, false], hov = [null, null], ray = new THREE.Ray();
+  let dark = 0, swap = null, sat = false, tall = false; const back = { p: V(), r: 0 }, head = V(), dir = V(), over = [false, false], aimed = [null, null], hov = [null, null], ray = new THREE.Ray();
   const quick = (s) => s === 'lamp' && !!bunk.at(s); // a lamp is a switch: one tap or pinch, also from across the room
   const fade = (f) => { if (!swap) swap = f; };
   function stand(x, z, yaw, y) { // his head comes to x, z, looking along yaw
@@ -75,13 +76,13 @@ export function createBunkView({ scene, camera, dolly, bunk, own, snd, buzz }) {
     camera.getWorldPosition(head); veil.position.copy(head); if (swap && (dark = Math.min(1, dark + dt / 0.16)) >= 1) { swap(); swap = null; camera.getWorldPosition(veil.position); } else if (!swap) dark = Math.max(0, dark - dt / 0.28); veil.visible = dark > 0; veil.material.opacity = dark;
     if (sat) { const s = look(), key = ['vr', slot, s.name, s.info, s.go, s.n, s.away].join('|'); board.update(dt, hands); if (key !== drawn) { drawn = key; board.draw((g, W, H, near) => { const B = paint(g, W, H); for (const b of B) button(g, b, near === b.id); return B; }); } }
     for (const h of hands) { // point and pinch: from his place by the pad to come over, and from the bunk to use what is out of reach
-      let hit = null; if (!swap && h.on && !h.holding && !h.near && !(sat && board.group.position.distanceTo(c.copy(h.palm).setY(board.group.position.y)) < 0.3)) { ray.origin.copy(h.palm); ray.direction.copy(h.dir).normalize(); hit = bunk.point(ray); if (sat && (!hit?.slot || hit.slot === 'bed')) hit = null; } over[h.i] = !!hit; if (hit && !hov[h.i]) buzz(h, 0.2, 15); hov[h.i] = hit; if (hit && h.pressed) { buzz(h, 0.6, 40); snd.play('button', { at: hit.p }); if (hit.slot) choose(hit.slot); if (sat || quick(hit.slot)) bunk.use(hit.slot); else { hov[h.i] = null; sit(); } }
+      let hit = null, right = false; if (!swap && h.on && !h.holding && !h.near && !(sat && board.group.position.distanceTo(c.copy(h.palm).setY(board.group.position.y)) < 0.3)) { aimRay(h, ray); hit = bunk.point(ray); right = !!hit; hit ||= sat ? null : bunk.point(ray, 0.4); if (sat && (!hit?.slot || hit.slot === 'bed')) hit = null; if (!sat) hit = aim.keep(h, dt, hit); } over[h.i] = !!hit && right; aimed[h.i] = hit ? hit.p : null; if (hit && !hov[h.i]) buzz(h, 0.2, 15); hov[h.i] = hit; if (hit && h.pressed) { buzz(h, 0.6, 40); snd.play('button', { at: hit.p }); if (hit.slot) choose(hit.slot); if (sat || quick(hit.slot)) bunk.use(hit.slot); else { hov[h.i] = null; sit(); } }
     }
   }
   api = {
-    get on() { return on; }, get k() { return k; }, get slot() { return slot; }, get sat() { return sat; }, get tall() { return sat && tall; }, get moving() { return !!swap || dark > 0; }, over, board, onMore: null, onSit: null, sit, rise, reach, look,
+    get on() { return on; }, get k() { return k; }, get slot() { return slot; }, get sat() { return sat; }, get tall() { return sat && tall; }, get moving() { return !!swap || dark > 0; }, over, aimed, board, onMore: null, onSit: null, sit, rise, reach, look,
     open(s = null) { choose(s); drawn = ''; if (on) { draw(); return; } on = true; el.classList.add('on'); document.body.dataset.view = 'bunk'; draw(); fit(); at.copy(goal); q.copy(goalQ); fv = fovOf(); },
-    close(now) { if (now) { k = 0; if (sat) { sat = false; board.show(false); } swap = null; dark = 0; veil.visible = false; over.fill(false); } if (!on) return; on = false; el.classList.remove('on'); if (document.body.dataset.view === 'bunk') delete document.body.dataset.view; },
+    close(now) { if (now) { k = 0; if (sat) { sat = false; board.show(false); } swap = null; dark = 0; veil.visible = false; over.fill(false); aimed.fill(null); } if (!on) return; on = false; el.classList.remove('on'); if (document.body.dataset.view === 'bunk') delete document.body.dataset.view; },
     point: (r) => bunk.point(r), quick, tap(s) { if (s && (s === slot || quick(s)) && bunk.at(s)) { if (s !== slot) choose(s); bunk.use(s); } else { choose(s); snd.play('scan', { vol: 0.35 }); } draw(); },
     view(camera, dt) {
       k = clamp(k + (on ? dt : -dt) / 0.9, 0, 1); if (!k) return; const e = k * k * (3 - 2 * k), f = THREE.MathUtils.lerp(camera.fov, fv, e); if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); }

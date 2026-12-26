@@ -26,6 +26,8 @@ const EASE = { drop: 12, pitch: 11, roll: 12, sit: 9, lie: 7, curl: 8, snug: 5, 
 const SHOW = { round: [[1.15, 0.8], [1.55, 1.5], [1.6, 2.1], [1.7, 2.5], [1.8, 2.6]], up: [[0.05, -0.5], [0.05, -0.2], [0.15, 0], [0.35, 0.2], [0.75, 0.75]] }; // the tail when it shows its crystal: how far each part swings round to the front, and how far it turns up (as a baby, full grown)
 const TROT = [0, 0.5, 0.52, 0.02], GALLOP = [0, 0.14, 0.5, 0.64];
 
+const CLEAR = 0.1; // how much room the corners of the mouth leave under the eyes (in skull widths)
+
 export function createRig({ scene, U }) {
   const group = new THREE.Group(); scene.add(group);
   const bones = BONES.map(() => { const b = new THREE.Bone(); group.add(b); return b; }), I = Object.fromEntries(BONES.map((n, i) => [n, i]));
@@ -112,7 +114,7 @@ export function createRig({ scene, U }) {
     const lip = Math.min(gripZ, over); gripY = lip * half - Math.sqrt(Math.max(0, r * r - (gripZ - lip) ** 2)); const bite = half + Math.atan2(Math.sqrt(Math.max(0, r * r - (gripZ - under) ** 2)) - gripY, under);
     const gape = THREE.MathUtils.lerp(Math.min(1, now.mouth + (want.jaw || 0) * 0.55) * 0.62 - 0.05, bite, held) - A.lips.gape; joint('jaw', 'head', q1.copy(q[I.head]).multiply(rx(q2, gape)));
     // the corners of the mouth sit halfway between skull and jaw, and a smile pulls them up and out
-    for (const [n, x] of [['lipL', 1], ['lipR', -1]]) { const i = I[n]; q[i].copy(q[I.head]).multiply(rx(q2, gape / 2)); p[i].copy(rest[i]).sub(rest[I.jaw]).applyQuaternion(q[i]).add(p[I.jaw]).add(a.set(x * 0.05, 0.2, -0.08).multiplyScalar(A.R * clamp(Math.max(now.smile, now.grin), -0.6, 1)).applyQuaternion(q[I.head])); }
+    for (const [n, x] of [['lipL', 1], ['lipR', -1]]) { const i = I[n]; q[i].copy(q[I.head]).multiply(rx(q2, gape / 2)); p[i].copy(rest[i]).sub(rest[I.jaw]).applyQuaternion(q[i]).add(p[I.jaw]); p[i].add(a.set(x * 0.05, 0.2, -0.08).multiplyScalar(A.R * lift(i, x, clamp(Math.max(now.smile, now.grin), -0.6, 1))).applyQuaternion(q[I.head])); }
     // fins: up when happy, down when sad, and they lag behind the head
     finV += ((now.fins - finA) * 90 - finV * 11) * dt; finA += finV * dt; swayV += ((-vy * 0.05 + W(0.9) * 0.45 - finSway) * 80 - swayV * 9) * dt; finSway = clamp(finSway + swayV * dt, -0.5, 0.5);
     for (const [n, x] of [['finL', 1], ['finR', -1]]) joint(n, 'head', q1.copy(q[I.head]).multiply(ry(q2, x * (0.12 - finA * 0.35) + finSway)).multiply(rz(new THREE.Quaternion(), x * (finA * 0.42 - 0.12 + Math.sin(time * 9 + x) * 0.03 * now.smile + (x > 0 ? now.flickL : now.flickR) * 0.5))));
@@ -155,6 +157,10 @@ export function createRig({ scene, U }) {
     grip.set(0, A.lips.mid(0) + gripY, A.lips.hinge + gripZ).sub(rest[I.head]).applyMatrix4(bones[I.head].matrixWorld);
     mouth.copy(A.mouth).sub(rest[I.head]).applyMatrix4(bones[I.head].matrixWorld); head.copy(A.H).sub(rest[I.head]).applyMatrix4(bones[I.head].matrixWorld);
     for (const t of balls) { t.p.copy(t.o).applyMatrix4(bones[t.i].matrixWorld); t.r = t.r0 * s; }
+  }
+  function lift(i, x, k) { // how far a smile may pull this corner of the mouth: up to just under the eye, and no further
+    if (k <= 0) return k; const E = A.eyes.find(E => E.x === x), u = o1.set(x * 0.05, 0.2, -0.08).multiplyScalar(A.R), w = o2.copy(p[i]).sub(p[I.head]).applyQuaternion(carry.copy(q[I.head]).invert()).add(rest[I.head]).sub(E.p), r = E.r * 1.07 + A.R * CLEAR;
+    const a2 = u.lengthSq(), b2 = w.dot(u), D = b2 * b2 - a2 * (w.lengthSq() - r * r); if (D <= 0) return k; const most = Math.max(0.02, (-b2 - Math.sqrt(D)) / a2); return k / (1 + (k / most) ** 4) ** 0.25; // eases into it
   }
   const lids0 = new THREE.Color();
   const rig = { group, tintLids(c) { lids0.set(0x2297a3).lerp(new THREE.Color(0x1a4d80), A.a); lidMat.color.copy(c || lids0); underMat.color.copy(lidMat.color); }, pos: V(), yaw: 0, size: 0.3, vel, vy: 0, air: false, swim: false, clear: 0, want, now, mouth, grip, head, balls, bones, I, wear, update, onStep: null, short: 0, get anatomy() { return A; }, get headBone() { return bones[I.head]; }, get skin() { return mesh; }, get tongue() { return tongue; },

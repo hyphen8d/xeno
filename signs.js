@@ -9,6 +9,7 @@
 //   signs.now   what is lit { ring, stage, busy }
 //   signs.onFly = (from, lamp) => {}   the light leaves for a lamp;  signs.onLand = () => {}
 import * as THREE from 'three';
+import { aimRay } from './aim.js';
 
 const DROP = 0.6, RUN = 0.9, FLY = 2, STAY = 2.6; // seconds: from Xeno to the ring, round the ring, up to the lamp; and how long the new size is admired first
 const AMBER = 0xffa53c, PALE = 0xffe2b0, LILAC = 0xb9a4ff, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), smooth = (k) => k * k * (3 - 2 * k);
@@ -38,7 +39,7 @@ export function createSigns({ ship, motes, snd, buzz }) {
     update(dt, { ring, stage: s, at, live, hands }) {
       rest -= dt; if (fresh || !live || s < stage || (!s && !stage)) { fresh = false; run = fly = null; shown = ring; stage = s; ship.growth(ring); ship.stage(s); } // the egg's ring just follows its warmth
       else if (fly) flying(dt); else if (s > stage) { run = null; fly = { t: -STAY, stage: s, off: false }; } else if (run) running(dt, at); else if (ring > shown + 0.004) run = { t: 0, to: ring, from: null }; else if (ring < shown) { shown = ring; ship.growth(ring); }
-      let point = false; for (const h of hands) { const d = h.on && !h.holding && !h.near ? pointsAt(ray.set(h.palm, h.dir)) : null, close = h.on && h.points.some(p => Math.abs(ship.door.plane.distanceToPoint(p)) < 0.22 && p.distanceTo(ship.door.at) < 1.65); if (close && !near[h.i]) { buzz(h, 0.5, 90); touch(); } near[h.i] = close; if (d !== null) { point = true; if (h.pressed) { buzz(h, 0.5, 90); touch(); } } } ship.door.hover(point);
+      let point = false; for (const h of hands) { const d = h.on && !h.holding && !h.near ? pointsAt(aimRay(h, ray)) : null, close = h.on && h.points.some(p => Math.abs(ship.door.plane.distanceToPoint(p)) < 0.22 && p.distanceTo(ship.door.at) < 1.65); if (close && !near[h.i]) { buzz(h, 0.5, 90); touch(); } near[h.i] = close; if (d !== null) { point = true; if (h.pressed) { buzz(h, 0.5, 90); touch(); } } } ship.door.hover(point);
     } };
 }
 const ray = new THREE.Ray();

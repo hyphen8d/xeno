@@ -82,7 +82,7 @@ export function potGeometry() { // 0.545 high, its lip where the stems come out
 export function plantGeometry(slots) {
   const parts = [], stalk = (h) => (x, y, z) => new THREE.Color(0x2c5a3c).lerp(new THREE.Color(0x9a4a78), smooth(0.02, h, y)), leafC = (x, y, z) => { const r = Math.hypot(x, z); return new THREE.Color(0x1f5f4a).lerp(new THREE.Color(0x9ccf6a), smooth(0.05, 0.19, r) * 0.85); };
   for (const s of slots) {
-    const top = s.clone().add(V(0, 0.09)), c = new THREE.CatmullRomCurve3([V(s.x * 0.1, -0.04, s.z * 0.1), V(s.x * 0.1, s.y * 0.7, s.z * 0.1), V(s.x * 0.55, s.y + 0.15, s.z * 0.55), top.clone().add(V(0, 0.02)), top.clone().add(V(0, -0.045))]), N = 26, g = new THREE.TubeGeometry(c, N, 0.008, 5), p = g.attributes.position;
+    const top = s.clone().add(V(0, 0.09)), c = new THREE.CatmullRomCurve3([...(s.way?.map(p => V(...p)) || [V(s.x * 0.1, -0.04, s.z * 0.1), V(s.x * 0.1, s.y * 0.7, s.z * 0.1), V(s.x * 0.55, s.y + 0.15, s.z * 0.55)]), top.clone().add(V(0, 0.02)), top.clone().add(V(0, -0.045))]), N = 26, g = new THREE.TubeGeometry(c, N, 0.008, 5), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 6) / N, m = c.getPointAt(t), k = mix(1.35, 0.55, t) * (1 + 0.45 * exp(-pow((t * 5 % 1 - 0.5) * 9, 2)) * (t < 0.85 ? 1 : 0)); p.setXYZ(i, m.x + (p.getX(i) - m.x) * k, m.y + (p.getY(i) - m.y) * k, m.z + (p.getZ(i) - m.z) * k); } g.computeVertexNormals(); parts.push([g, stalk(s.y + 0.1), 0, KIND.leaf]);
     for (const [t, side] of [[0.3, 1], [0.52, -1]]) { const m = c.getPointAt(t); parts.push([blade({ len: 0.055, wide: 0.012, rise: 0.4, nv: 3 }).rotateY(Math.atan2(s.x, s.z) + side * 1.4).translate(m.x, m.y, m.z), 0x86b85a, 0, KIND.leaf]); }
   }
