@@ -1,54 +1,119 @@
-# Xeno
+<p align="center">
+  <a href="https://hyphen8d.github.io/xeno/"><img src="docs/pictures/hero.webp" alt="Xeno, a small blue alien creature with glowing spots, on its round cushion in a wooden spaceship. A ringed planet fills the window behind it." width="100%"></a>
+</p>
 
-**Version: Early Access - Alpha 1**
+<h3 align="center">You wake on a quiet ship, next to an egg that has chosen you.</h3>
 
-An alien virtual pet. You wake on a quiet ship next to an egg that has chosen you. Warm it with your hands, meet what hatches, and look after it while it grows from a cat-sized Hatchling into a big Prowler that lowers its head to be petted. It lives on light: fruit gives it a power to play with, and used-up light comes out as a crystal, so there is nothing to clean up. It never gets ill or hungry, never runs away, and is only ever happier to see you after a break.
+<p align="center">
+  Warm it with your hands. Meet what hatches. Look after it while it grows.
+</p>
 
-**Play it: [hyphen8d.github.io/xeno](https://hyphen8d.github.io/xeno/)**
+<p align="center">
+  <b><a href="https://hyphen8d.github.io/xeno/">▶ Play Xeno</a></b>
+  <br>
+  <sub>Free, in your browser, with nothing to install. <b>Version: Early Access - Beta 1</b></sub>
+</p>
 
-It runs in the browser, so there is nothing to install. It is made for a Meta Quest 3S with bare hands, and works on an iPad and a computer too.
+---
 
-<img src="help/pet.webp" alt="A hand petting Xeno, a small glowing alien creature, in its room on the ship." width="100%">
+Xeno is an alien virtual pet that lives in your browser. It is made for bare hands on a **Meta Quest 3S**, and also plays on an **iPad** or a **computer**. It leans into your hand, chases what you throw, watches what you do and dozes off when nothing is going on.
 
-More games for Colson are at [hyphen8d.github.io/xr](https://hyphen8d.github.io/xr/). For test links and how the code is put together, see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+<p align="center">
+  <img src="docs/pictures/petting.webp" alt="Moving picture: a hand pets the top of Xeno's head, and Xeno closes its eyes and leans into it." width="80%">
+</p>
 
-## What you can do
+## A pet without the guilt
 
-- **Hatch it.** Hold your hands close to the egg. The veins light up, it wobbles, cracks and opens.
-- **Pet it.** Its skin glows under your hand, and every spot gets its own answer: it lifts its chin, leans into a cheek rub, arches its back like a cat, giggles when you tickle a fin, and sometimes sneezes when you touch its nose. It also notices a hand coming close. Left alone it keeps itself busy: it scratches, washes a paw, stretches, stalks nothing at all, chases its tail, nods off. When it holds up a paw to you, give it a high five: it keeps the paw up until you do, and a big one steps closer so you can reach. It likes a hand on the top of its head, its chin, cheeks, back, ear fins and nose. The neck, rump and tail are no petting places.
-- **Give it light.** Pick a glowing fruit from the plant (Feed): the stem stretches, then it pops free. Hold it near Xeno's mouth. Xeno sniffs it, bites with a crunch that spills drops of light, licks its lips, and you can watch the light slide down its throat, pool in its belly and spread to its fins and tail. The first fruit of a visit gets the whole show, later ones are quicker. Blue light makes it float, so it swims up through the air after the orb, paddling and steering with its tail. Gold light makes it run almost twice as fast. Its whole body fills with that color, brightest when it is full. The third stem is still a closed bud.
-- **Play fetch.** Throw the orb from its stand (Play). Things fall slowly here, so it chases, leaps and catches it in the air, then brings it back between its teeth, opens its jaws and lets it float out to you. Lost the toy? While one is out, the stand glows gold: tap anywhere on it, also on the toys that hang there, or rest a hand on it for a moment, and what is out flies back. Dragging or squeezing a toy still takes it. A toy that hovers unused for 15 seconds drifts home by itself.
-- **Feed, Play and Make.** The plant, the toy stand and the Maker stand well back, so there is clear space around Xeno. Pick one and it glides beside you while the others go home. On a screen, tap its button or the thing itself, and the view turns to fit it and Xeno. In the headset each has its name over it: point at it and pinch or squeeze, or touch it. One you stop using goes home by itself.
-- **Follow the tips.** They float right by Xeno's face. When a tip is about the fruit or the orb, an arrow and a trail of sparkles lead to it, it swells a little, and Xeno looks at it too. Everything you pick up is within easy reach, standing in one spot or in a chair. Hold up a fruit and Xeno comes over from wherever it has wandered.
-- **Learn the ship's words.** The first time light, crystals, the Maker or a Mission matters, a card says in a few words what it is, once. What there is to unlock stays a surprise. Any other message goes first: an explanation that gets bumped comes back at the next calm moment.
-- **One message at a time.** When a lot happens at once, only the most important message shows: growing, then a finished Mission, a day that counted. Small things, like a catch in the air, a step in a Mission or the end of a tug, just sound and sparkle.
-- **Glance at the card.** The small card at the top left of a screen has three things: how far Xeno is on the way to its next size (one piece for each day, and the shape of what comes next), your crystals, and your Mission. Tap the Mission for its Help card. With nothing new for a few seconds, only the name and the crystals stay; it opens again when something changes, or with a tap. In the headset the same three are on the panel on your left, always open.
-- **Feed first, then play.** The three small fruits beside the crystals are the light in Xeno's body: feeding fills them in the color of the fruit, and each game (fetch, tug or a song with the Light Wand) uses up one. Three used lights make a crystal. Without any, playing is still fun and still counts for the day, but no crystal grows: when you pick up a toy, Xeno glances over at the plant, and the first time a line says so. Feeding again early just fills them up; what is already in the growing crystal stays.
-- **Open the menu.** Tap Menu, or in the headset look at the small panel on your left and press it with a finger. It is the same menu everywhere: Xeno's size, your days together, what still makes today count, your Mission, your crystals, Help and Sound. On a screen Xeno stays in view and goes on living behind it.
-- **Get help.** Help is a set of picture cards, one thing each. Only things you can do right now are there, and the first one is what to try next. What you are doing right now, like your Mission, stands in a gold block of its own: what to do, and what is counted, in words and with a dot for each step. New cards turn up as Xeno learns new things.
-- **Say hello.** The start screen has an email address for questions, ideas and bugs: [matt@gial.co](mailto:matt@gial.co?subject=Xeno). It is written out in full, so it can be copied on a device with no mail app.
-- **Collect crystals.** Each fetch, each round of tug, won or lost, and each song with the Light Wand sends a third of the light from Xeno's body down to the tip of its tail, where a crystal grows. It swings the tail round to show you, so no hat ever covers it. After three of them, in any mix, the body is dim and the crystal is full, and a flick of the tail sends it sailing over Xeno's head to you. It waits right in front of you, shining and chiming, for as long as you like. Xeno looks from it to you, and pushes it closer if you don't notice. Take it with a touch or a tap, and it bursts into sparks and flies into the jar (in the headset) or to the counter (on a screen). Without light, a dull crystal flickers on its tail and goes out, and Xeno looks to the plant, where the fruit swells and sparkles: it needs feeding first. The Maker turns them into things to wear.
-- **Find today's favorite spot.** Every day Xeno loves being petted in another place. Find it and keep going: it purrs, and red sparks fly up and gather in the air above its head into a small heart, which floats over to you as a crystal. One a day. Pet another spot for a few seconds and sparks twinkle beside the right one.
-- **Brush off what it digs up.** Up to twice a day Xeno smells something in the moss, digs with its front paws and tosses you a clump. Brush the moss off, by hand or with a rub or a few taps on a screen, and there is a crystal inside.
-- **Wake the Maker.** The little machine (Make) is asleep until it gets three crystals. Then it makes **Pilot Goggles** (5), a **Captain's Cap** (8), a **Glow Collar** (5), a **Star Scarf** (8), **Reef Skin** (8) or **Ember Skin** (12). The first hat is free. In the headset, turn its ring to choose and touch the picture of light: the crystals fly up from the jar in its body. Dropping them in by hand works too. What you own hangs on the rail behind the bowl.
-- **Dress it up.** What you choose floats over the bowl. Bring a hat or collar to Xeno and it swells to fit, at any size. To take it off, pull it off Xeno or touch its picture at the Maker. Touch Xeno with a skin flask to change its skin, and again to change back.
-- **On a screen, the Maker has its own close-up.** Tap it, or the Make button, and the view moves to where the Maker and Xeno both fit. Swipe or use the arrows to choose, then one button makes it, puts it on or takes it off. You can also drag it onto Xeno, or tap what Xeno is wearing to take it off. Done, on the same card, goes back (or press Escape). The first hat is free, and the card says so until it is made.
-- **Make the bunk yours.** Your own bunk stands across the room from the first day, with five empty places: bed, lamp, shelf, hook and frame. The Maker has two sides, **For Xeno** and **For You**, and each shelf holds what fits one place. The **Star Quilt** is free; the **Moss Blanket** (8), **Tide Lamp** (10), **Music Box** (12), **Wind Chime** (6), **Firefly Jar** (8) and **Picture Lens** (8) do something when you use them: waves over the walls, tunes, fireflies, or a photo of Xeno. You can catch the fireflies too: touch one or hold a hand still in the headset, and it rests there glowing for a moment; on a screen, tap one and it comes close. One tap or pinch on the Tide Lamp itself turns it on or off, also from across the room. What you make flies over to its place. The rest waits in the drawer, so you can swap any time. What is in the drawer goes back with one button: **Put It On** for the bed and the shelf, **Hang It Up** for the hook, **Set It Up** for the lamp and the frame. Each finished Mission leaves a keepsake on the rail.
-- **Get close to your bunk.** On a screen, tap it: the view goes there, and one card swaps, uses or puts away what is in each place. In the headset, point at it and pinch: a quick fade, and you are there: standing in front of it at your own height, or sitting on it if you play in a chair. Touch things to use them, or point and pinch at the ones out of reach. The panel beside you swaps them, opens the Maker's shelf and takes you back.
-- **Xeno shares it.** It comes over when something new arrives, when you use something and when you go there in the headset, and now and then by itself. For a nap it lies down facing you: on the foot of the bed if all of it fits there, or else on the floor in front.
-- **Play tug.** Hold the ring of the Tug Ribbon and Xeno grabs the other end. It pulls, then stops for a breath: a quick tug right then is what beats a big one. The ribbon stretches, hums and fills with light until one of them loses hold. If Xeno wins it runs a lap with the ribbon flying behind, then lets it float back to you.
-- **Make it hunt the light.** Point the Light Wand and Xeno stalks the dot, wiggles and pounces. It climbs after a dot on the wall, hops onto your bunk or into its nest after one there, and spins after one on its own tail. Whisk the light away and it misses. Each catch rings a higher note, and five make a song.
-- **Every fruit changes these too.** With blue light Xeno hangs on the ribbon like a kite and floats up to the dot; with gold it pulls harder and runs faster. A round of tug or five catches count like a fetch, also for the crystal. Both toys are earned with Missions, after the Glide Disc.
-- **Missions.** One at a time, and they give toys. Five floating catches earn the **Glide Disc**, which flies far and curves the way you swing it. Then pet Xeno: violet light climbs through its marks from paws to ears, and when it shines all over four times you get the **Tug Ribbon**. Two crystals grown on its tail give the **Light Wand**.
-- **Watch it grow.** Pet it and play two fetches, and today counts as a day together. A card says which day it is, and that Xeno grew a little. A round of tug or a song with the Light Wand counts like a fetch. It becomes a Cub on the 7th day, and a Prowler, full grown, on the 15th. The day before, it turns restless. Days don't have to be in a row, and missed days cost nothing. The ring in the floor shows how close the next change is, and once it is full grown, what still makes today count. When petting or playing counts, two sparks run from Xeno into the ring and light the next piece. When Xeno grows, the light of the ring flies up and lights the next lamp over the door: one lamp for each size. (A fourth size, Titan, is parked for now: `TOP` in `care.js`. Only `?stage=4` and dev mode show it.)
-- **Touch the round door.** Its signs light up one after another and it hums. It stays shut.
-- **Earn its trust.** After a few days together it falls asleep under a resting hand. (Three things are parked for now: Xeno's daily wish, a crystal it finds by itself on a walk, and coming to a hand held out and still. `ON` in `care.js` brings them back.)
+- **It is always fine.** Xeno never gets ill, never runs away and never dies.
+- **Take a break any time.** Missed days cost nothing. It is only ever happier to see you.
+- **Nothing to clean up.** Xeno lives on light, and used-up light turns into crystals.
+- **No tricks.** No ads, no streaks to keep, nothing to buy with real money.
+
+## What you do together
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/egg.webp" alt="Two gloved hands held close to a large blue egg with glowing veins." width="100%">
+      <h3>Hatch it</h3>
+      Hold your hands close to the egg. Its veins light up, it wobbles, and then it cracks.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/feed.webp" alt="A hand holds a glowing golden fruit beside Xeno's mouth." width="100%">
+      <h3>Feed it light</h3>
+      Pick a glowing fruit and hold it near Xeno's mouth. Watch the light slide down its throat, and see what it can do after.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/play.webp" alt="Xeno crouches on its cushion, ready to run, while a hand holds up an orange orb." width="100%">
+      <h3>Play fetch</h3>
+      Things fall slowly here. Throw the orb, and Xeno leaps, catches it in the air and brings it back to you.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/crystal.webp" alt="Xeno seen from the side, its body glowing blue, with a pale blue crystal on the tip of its tail." width="100%">
+      <h3>Grow crystals</h3>
+      Feed it, then play. The light travels down to the tip of its tail, and a crystal grows there for you.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/bunk.webp" alt="Xeno lies on a patchwork quilt with stars, on a wooden bunk in the ship." width="100%">
+      <h3>Share a room</h3>
+      The bunk is yours. Wake the Maker, turn crystals into things for the two of you, and make the place your own.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/nap.webp" alt="Xeno asleep on its round cushion." width="100%">
+      <h3>Get to know it</h3>
+      Every day it loves being petted in another spot. Find it. The more days you spend together, the more it trusts you.
+    </td>
+  </tr>
+</table>
+
+There is more to find, and it stays a surprise here. If you want to know everything anyway, the [full guide](docs/GUIDE.md) explains every feature. **It is full of spoilers.**
 
 ## How to play
 
-- **Headset:** bare hands work best (pinch or make a fist to grab), and controllers work too (grip or trigger; right stick turns, left stick steps). It is made for **standing in one spot**: no walking, nothing to pick up off the floor. Everything comes to your own height, child or grown-up, and follows when you stand up, sit down or hand the headset to someone else (bending down to pet Xeno changes nothing). Playing in a chair works too.
-- **Computer, iPad or phone:** press and drag on Xeno to pet it, drag a fruit to its mouth, drag the orb and flick up to throw it, drag anywhere else to look around. Escape opens and closes the menu.
+Open **[hyphen8d.github.io/xeno](https://hyphen8d.github.io/xeno/)** on the device you want to play on.
 
-Xeno is saved on the device you play on, so a Quest and an iPad each have their own. The game keeps a second copy there and goes back to it if the save is ever damaged, and says so on the start screen. If Xeno is open in two tabs, the older one loads the newer save instead of writing over it.
+| | Meta Quest, bare hands | iPad or computer |
+| --- | --- | --- |
+| **Start** | Open the page in the Quest's browser, then **Enter VR** | **Play On Screen** |
+| **Pet Xeno** | Move your hand over it | Press and drag on it |
+| **Feed, Play, Make** | Point at the name and pinch, or touch it | Tap the button, or the thing itself |
+| **Give it fruit** | Pinch a fruit and hold it to Xeno's mouth | Drag the fruit to its mouth |
+| **Throw** | Grab the orb and throw it | Drag the orb and flick up |
+| **Look around** | Just look | Drag anywhere else |
+| **Menu** | Press the small panel on your left | **Menu**, or the Escape key |
 
-**Back Up Xeno** on the start screen saves a small file outside the browser, because a browser can clear what a site has saved. The same page puts a backup back, also on another device. If a Xeno already lives there, it shows both and the button has to be held for three seconds; the one that was there is kept, and dev mode can bring it back.
+**In the headset** you stand in one spot: no walking, and nothing to pick up off the floor. Everything comes to your own height, and playing in a chair works too. So do controllers: grab with the grip or trigger, turn with the right stick and step with the left.
+
+Stuck? **Help** has a picture card for everything you can do right now.
+
+## Your Xeno is safe
+
+Xeno is saved on the device you play on, so a Quest and an iPad each have their own. The game keeps a second copy and goes back to it if the save is ever damaged.
+
+A browser can clear what a site has saved, so **Back Up Xeno** on the start screen also saves a small file outside it. The same page puts a backup back, also on another device. If a Xeno already lives there, it shows you both before anything changes.
+
+## This is a beta
+
+The game is complete, and now it needs playing. If something breaks, feels wrong or could be better, write to [matt@gial.co](mailto:matt@gial.co?subject=Xeno) or [open an issue](https://github.com/hyphen8d/xeno/issues). It helps to say which device you play on.
+
+## How it is made
+
+Xeno is plain HTML and JavaScript, drawn with [three.js](https://threejs.org/) and WebXR. There is no build step, and nothing loads from anyone else's server. The creature, the ship and every sound are made in code. To run it yourself:
+
+```sh
+git clone https://github.com/hyphen8d/xeno.git
+cd xeno
+python3 -m http.server
+```
+
+Then open http://localhost:8000/.
+
+- [Developing Xeno](docs/DEVELOPING.md): how the code is put together, checks, test links and dev mode
+- [Full guide](docs/GUIDE.md): every feature explained, with spoilers
+- [Libraries](lib/README.md): what others made, and their licences
+
+More games are at [hyphen8d.github.io/xr](https://hyphen8d.github.io/xr/).

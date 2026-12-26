@@ -1,6 +1,6 @@
 # Working on Xeno
 
-An alien virtual pet for Colson (a kid), and anyone else, to play on a Meta Quest 3S, an iPad or a computer. Served by GitHub Pages at https://hyphen8d.github.io/xeno/. The README explains every feature, and `docs/DEVELOPING.md` the test links, dev mode and what each module does. Read both first.
+An alien virtual pet for Colson (a kid), and anyone else, to play on a Meta Quest 3S, an iPad or a computer. Served by GitHub Pages at https://hyphen8d.github.io/xeno/. `docs/GUIDE.md` explains every feature, and `docs/DEVELOPING.md` the test links, dev mode and what each module does. Read both first.
 
 ## Ground rules
 - **No build step.** Plain static HTML and ES modules. three.js r187 is vendored in `lib/three/` and resolved through the import map in `index.html`.
@@ -25,10 +25,10 @@ An alien virtual pet for Colson (a kid), and anyone else, to play on a Meta Ques
 ## Checking your change
 1. `python3 -m http.server`, then open http://localhost:8000/ (works without a headset).
 2. `node tools/smoke.cjs` (needs Playwright) plays through the game headless. It fails on JS errors, duplicate module loads, hand-written `?v=`, lost saves, or going over the triangle and draw-call budget. The same check runs on every PR, split into the `PARTS` listed in that file: wrap a new block in `if (mine('its name'))` and add it to the lightest part. If your change legitimately needs more triangles, raise `XENO_BUDGET` in the same PR and say why in the PR body. The Quest draws every view twice (no multiview), so treat tris as precious.
-3. After moving a plant or a wall prop, run `node tools/plants.cjs`. After the look of Xeno, a prop or the Maker changes, run `node tools/helpcards.cjs` to retake the Help pictures.
+3. After moving a plant or a wall prop, run `node tools/plants.cjs`. After the look of Xeno, a prop or the Maker changes, run `node tools/helpcards.cjs` to retake the Help pictures, and with `--readme` for the README's. The README is public and players read it: no spoilers there (later sizes, Mission rewards, what the Maker makes).
 4. `window.__xeno` in the console exposes game state and helpers. Smoke tests rely on it.
 
 ## Shipping
 - Work on a `claude/...` branch and open a PR against `main`. Matthew merges from a card in the project thread.
 - Merging to `main` deploys automatically. Allow about a minute, then reload.
-- Update the README when you add or change a feature, and `docs/DEVELOPING.md` for a module or a test link. A new test link also needs a button in the hub's `testmode.js` (hyphen8d/xr).
+- Update `docs/GUIDE.md` when you add or change a feature, and `docs/DEVELOPING.md` for a module or a test link. A new test link also needs a button in the hub's `testmode.js` (hyphen8d/xr).

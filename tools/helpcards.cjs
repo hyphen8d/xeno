@@ -1,8 +1,9 @@
 // Takes the pictures on Xeno's Help cards, in the game itself. Run it again when the look of things changes:
 //   node tools/helpcards.cjs [card,card,...]      writes help/<card>.webp (needs Playwright, like smoke.cjs)
+//   node tools/helpcards.cjs --readme [name,...]  the README's pictures instead (tools/readmeshots.cjs) into docs/pictures/; its moving one needs ffmpeg
 // Only the two small sizes are ever shown, so a card never gives away what Xeno grows into.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
-const root = path.resolve(__dirname, '..'), out = path.join(root, 'help'), W = 800, H = 480, only = process.argv[2]?.split(',');
+const root = path.resolve(__dirname, '..'), README = process.argv.includes('--readme'), out = path.join(root, README ? 'docs/pictures' : 'help'), only = process.argv.slice(2).find(a => !a.startsWith('--'))?.split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 // In each shot: run(seconds, until) plays the game, near(name) brings a station beside him, hand(i, p, squeeze) puts a hand at p, cam(from, to, fov) is where the picture is taken from.
 const SHOTS = {
@@ -26,12 +27,16 @@ const SHOTS = {
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), todo = Object.entries(SHOTS).filter(([k]) => !only || only.includes(k));
-  const join = async (a, b) => { // two sizes side by side
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), todo = Object.entries(README ? require('./readmeshots.cjs') : SHOTS).filter(([k]) => !only || only.includes(k));
+  const film = (name, { all, fps }) => { // frames to one looping picture
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'xeno-')); all.forEach((f, i) => fs.writeFileSync(path.join(tmp, String(i).padStart(4, '0') + '.jpg'), Buffer.from(f.split(',')[1], 'base64')));
+    require('child_process').execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', path.join(tmp, '%04d.jpg'), '-c:v', 'libwebp_anim', '-quality', '72', '-loop', '0', path.join(out, name + '.webp')]); fs.rmSync(tmp, { recursive: true }); console.log(name, all.length + ' frames', Math.round(fs.statSync(path.join(out, name + '.webp')).size / 1024) + ' KB');
+  };
+  const join = async (a, b, W, H) => { // two sizes side by side
     const p = await browser.newPage(), u = await p.evaluate(async ([a, b, W, H]) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (const [i, s] of [a, b].entries()) { const m = new Image(); m.src = s; await m.decode(); g.drawImage(m, W / 4, 0, W / 2, H, i * W / 2, 0, W / 2, H); } g.fillStyle = '#4dffd2'; g.fillRect(W / 2 - 3, 0, 6, H); return c.toDataURL('image/webp', 0.82); }, [a, b, W, H]); await p.close(); return u;
   };
   await Promise.all([0, 1, 2].map(async () => { for (let s; (s = todo.shift());) {
-    const [name, [url, fn, before]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
+    const [name, [url, fn, before, { W = 800, H = 480 } = {}]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
     const u = await p.evaluate(async ([src, W, H]) => {
       const { CATALOG } = await import('./own.js'), X = window.__xeno, T = X.THREE, V = (x, y, z) => new T.Vector3(x, y, z), c = new T.PerspectiveCamera(40, W / H, 0.03, 400); X.renderer.setAnimationLoop(null); X.t = 0; X.hint.want = X.hint.flash = () => {};
       const run = (s, f) => { for (let i = 0; i < s * 60; i++) { X.t += 1 / 60; if (f?.()) return; X.step(1 / 60); } }, sqz = [0, 0], sq = (i, k) => { sqz[i] = k; }, hand = (i, at, k) => { if (k !== undefined) sqz[i] = k; at = at.clone(); X.hands.list[i].see = (dt) => X.hands.list[i].reach(at, sqz[i], dt); };
@@ -39,10 +44,13 @@ const SHOTS = {
       const near = (n) => { X.stations.go(n, true); run(0.8); }; // a station beside him
       const face = (d, side, up, fov, low = 0) => { const h = X.rig.head, a = X.rig.yaw + side; cam(V(h.x + Math.sin(a) * d, h.y + up * d, h.z + Math.cos(a) * d), V(h.x, h.y - X.rig.size * 0.12 + low, h.z), fov); }; // from in front of its face, a little to one side
       const put = (o, at, k) => { o.mesh.visible = true; X.scene.attach(o.mesh); o.mesh.position.copy(at); o.mesh.scale.multiplyScalar(k); }; // for the picture only
-      X.start('vr'); X.camera.position.set(0, 1.3, 0); X.panel.show(false); eval('(' + src + ')')(); X.hint.mesh.visible = X.panel.group.visible = X.stations.names.visible = false; X.renderer.setPixelRatio(1); X.renderer.setSize(W, H); X.renderer.render(X.scene, c); return X.renderer.domElement.toDataURL('image/webp', 0.82);
+      X.start('vr'); X.camera.position.set(0, 1.3, 0); X.panel.show(false); const film = eval('(' + src + ')')(); X.hint.mesh.visible = X.panel.group.visible = X.stations.names.visible = false; X.renderer.setPixelRatio(1); X.renderer.setSize(W, H); X.renderer.render(X.scene, c);
+      if (film?.frames) { const all = []; for (let i = 0; i < film.frames; i++) { run(1 / film.fps, film.each); X.hint.mesh.visible = X.panel.group.visible = X.stations.names.visible = false; X.renderer.render(X.scene, c); all.push(X.renderer.domElement.toDataURL('image/jpeg', 0.95)); } return { all, fps: film.fps }; } // a moving picture
+      if (film?.title) { await document.fonts.load('200px "Lilita One"'); const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'); g.drawImage(X.renderer.domElement, 0, 0); film.title(g, W, H); return k.toDataURL('image/webp', 0.9); }
+      return X.renderer.domElement.toDataURL('image/webp', 0.82);
     }, [fn.toString(), W, H]);
     await p.close(); return u; };
-    let u = await shoot(url); if (before) u = await join(await shoot(before), u); const buf = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, name + '.webp'), buf); console.log(name, Math.round(buf.length / 1024) + ' KB');
+    let u = await shoot(url); if (u.all) { film(name, u); continue; } if (before) u = await join(await shoot(before), u, W, H); const buf = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, name + '.webp'), buf); console.log(name, Math.round(buf.length / 1024) + ' KB');
   } }));
   await browser.close(); srv.close();
 })();
