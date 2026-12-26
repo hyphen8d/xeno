@@ -4,7 +4,7 @@
 //   bunk.deliver(item, from)   it flies over from the Maker;  bunk.put(id)  up from the drawer;  bunk.away(slot)  back into the drawer
 //   bunk.at(slot)              the thing there, or null;  bunk.isIn(id);  bunk.slotOf(id)
 //   bunk.use(slot, power)      what it does;  bunk.label(slot)  { text, icon } for the button that does it
-//   bunk.point(ray)            { kind: 'bunk', slot (null = the bunk itself), p, d }
+//   bunk.point(ray, loose)     loose: this many metres beside it will do;  gives { kind: 'bunk', slot (null = the bunk itself), p, d }
 //   bunk.nudge(v)             a push for what hangs on the hook;  bunk.snap()  a picture of Xeno for the frame
 //   bunk.onPut = (item) => {}  bunk.onUse = (item, on) => {}   for Xeno (bunkvisit.js)
 //   bunk.refresh()             after dev.js changed what he owns;  bunk.update(dt, hands)   hands: in the headset, touching works
@@ -80,9 +80,9 @@ export function createBunk({ scene, U, own, save, blank, motes, snd, buzz, fx, r
       if (k === 'bed' || !h.on || h.holding) { touch[h.i][k] = false; continue; } const d = Math.min(...[h.tip, ...h.points].map(p => p.distanceTo(mids[k]))), r = SPOTS[k].r * 0.62; if (d < r && !touch[h.i][k]) { touch[h.i][k] = true; if (use(k, clamp(h.vel.length() / 1.2, 0.25, 1), b.copy(h.vel).applyMatrix3(inv))) buzz(h, 0.5, 40); } else if (d > r + 0.06) touch[h.i][k] = false;
     }
   }
-  function point(ray) { // the things first, then the bunk as a whole
+  function point(ray, loose = 0) { // the things first, then the bunk as a whole
     let best = null, bd = 12; for (const k of SLOTS) { if (k === 'bed') continue; sphere.set(mids[k], SPOTS[k].r); if (ray.intersectSphere(sphere, a)) { const d = a.distanceTo(ray.origin); if (d < bd) { bd = d; best = { kind: 'bunk', slot: k, p: a.clone(), d }; } } } if (best) return best;
-    const l = ray.clone().applyMatrix4(M.clone().invert()), hit = l.intersectBox(new THREE.Box3(V(-1.03, 0.05, -0.5), V(1.03, 0.62, 0.55)), a) || l.intersectBox(new THREE.Box3(V(-1.03, 0.4, -0.5), V(1.03, 1.75, -0.38)), a); if (!hit) return null; const slot = hit.y < 0.63 && hit.y > 0.34 ? 'bed' : null; a.copy(hit).applyMatrix4(M); return { kind: 'bunk', slot, p: a.clone(), d: a.distanceTo(ray.origin) };
+    const l = ray.clone().applyMatrix4(M.clone().invert()), hit = l.intersectBox(new THREE.Box3(V(-1.03, 0.05, -0.5), V(1.03, 0.62, 0.55)), a) || l.intersectBox(new THREE.Box3(V(-1.03 - loose, 0.4 - loose, -0.5), V(1.03 + loose, 1.75 + loose, -0.38)), a); if (!hit) return null; const slot = hit.y < 0.63 && hit.y > 0.34 ? 'bed' : null; a.copy(hit).applyMatrix4(M); return { kind: 'bunk', slot, p: a.clone(), d: a.distanceTo(ray.origin) };
   }
   api = {
     s, mids, group, still, bloom: 0, wind, box, nudge(v) { if (wind.mesh.visible) wind.push(v / 3); else swingV += v; }, onPut: null, onUse: null, at, isIn: (id) => at(it(id)?.slot)?.id === id, slotOf: (id) => it(id).slot, shade: (mesh, i) => mesh.setMatrixAt(i, under), owned: (slot) => GOODS.filter(g => g.slot === slot && own.has(g.id)), label: (slot) => (at(slot) ? ACT[at(slot).id] : null), busy: () => flights.length > 0,

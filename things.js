@@ -31,6 +31,7 @@ export function createThings({ scene, motes, snd, buzz, ground }) {
   const plant = new THREE.Group(), stems = new THREE.Group(); plant.position.copy(P.plant); scene.add(plant); plant.add(stems);
   const stuff = standMaterial(), pot = new THREE.Mesh(potGeometry(), stuff); plant.add(pot);
   const slots = [[0.14, 0.2, 0.02], [-0.04, 0.3, -0.03], [-0.15, 0.1, 0.14]].map(([x, y, z]) => V(x, y, z)); // where the fruit hangs, from the middle of the pot's top
+  slots[1].way = [[-0.05, -0.04, -0.04], [-0.112, 0.19, -0.085], [-0.112, 0.35, -0.085]]; // the berry is wide and hangs near the middle: its stem goes up behind it and over
   const stalks = new THREE.Mesh(plantGeometry(slots), stuff), pluck = createPluck({ stems: stalks, slots, snd, buzz, motes }); stems.add(stalks);
   // ---- the toy stand, and the crystal jar with its foot: the lower half of the Maker (maker.js)
   const stand = new THREE.Group(); stand.position.copy(P.stand); scene.add(stand); const post = new THREE.Mesh(orbStandGeometry(), stuff); stand.add(post); const cup = standCup(); stand.add(cup); // the lit ring, and the button in the bowl

@@ -2,7 +2,7 @@
 // On a screen: the pointer is one hand that reaches to whatever you point at.
 //   const hands = createHands({ renderer, scene, dolly, camera })
 //   hands.update(dt, mode)
-//   hands.list -> two (or one) of { on, tip (where thumb and finger meet), palm, vel, grab (0..1 squeezed), closed, dir, points: [world points that can touch], src }
+//   hands.list -> two (or one) of { on, tip (where thumb and finger meet), palm, vel, grab (0..1 squeezed), closed, dir, ray: where it points across the room (aim.js), points: [world points that can touch], src }
 //   hands.buzz(h, strength, ms)
 // The hand shape is the headset's own (lib/hand.js), so its bones sit where your real joints are.
 import * as THREE from 'three';
@@ -58,6 +58,7 @@ export function createHands({ renderer, scene, dolly, camera }) {
         const B = h.src.gamepad?.buttons; h.grab = Math.max(B?.[0]?.value || 0, B?.[1]?.value || 0); seat.position.copy(h.tip); seat.quaternion.copy(q); seat.updateMatrixWorld();
         h.shut += (Math.max(h.grab, h.holding ? 0.8 : 0) - h.shut) * Math.min(1, dt * 18); pose(h.shut, held); held.forEach((m, x) => { if (left) m.premultiply(flip).multiply(flip); bones[x].matrixWorld.copy(seat.matrixWorld).scale(a.setScalar(0.92)).multiply(m); });
       }
+      if (aim.visible) { h.ray ||= new THREE.Ray(); aim.getWorldPosition(h.ray.origin); h.ray.direction.set(0, 0, -1).applyQuaternion(aim.getWorldQuaternion(q)); } else h.ray = null;
       at('wrist', a); at('middle-finger-phalanx-proximal', b); h.palm.copy(a).lerp(b, 0.62); h.dir.copy(b).sub(a).normalize();
       h.points[0].copy(h.palm); at('index-finger-tip', h.points[1]); at('middle-finger-tip', h.points[2]); at('thumb-tip', h.points[3]);
     };

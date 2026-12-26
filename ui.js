@@ -1,11 +1,11 @@
 // Xeno: the shared look of everything he can read or press, on a screen and in the headset.
 //   COLORS          the same colors index.html has as CSS variables (--teal is the main action, --lilac other buttons, --gold rewards)
 //   text(c, s, x, y, size, color, align, wide)   one line that shrinks to fit;   wrap(c, s, x, y, size, color, wide, max)   up to max centred lines
-//   live(c, l, x, y, w)                          what he is doing right now, { label, text, n, of }: a gold block 124 high, n of the pips lit
+//   live(c, l, x, y, w)                          what he is doing right now, { label, text, n, of }: a gold block LIVE high, n of the pips lit
 //   pips(c, n, of, right, y)                     a row of small dots, n of them lit, ending at right
 //   lights(c, l, right, y, size)                 the light in its body: { n, of, color }, one small fruit for each game it lasts, ending at right
 //   grow(c, g, x, y, w)                          the days of this size, 34 high, and the shape of the next one (growHTML in menu.js)
-//   button(c, b, near)                           a button { x, y, w, h, label, icon (a name in icons.js), look: 'teal' | 'lilac' | 'off' }
+//   button(c, b, near)                           a button { x, y, w, h, label, icon (a name in icons.js), look: 'teal' | 'lilac' | 'off', stack: the icon over the words }
 //   createBoard({ scene, snd, buzz, spot, w, h, drop })   a standing panel for the headset, pressed with any fingertip:
 //     board.draw(paint)   paint(c, W, H, near) draws on the canvas and returns its buttons, each with press();  near = the one a finger is close to
 //     board.setEye(y, to)  board.show(on)  board.at(id, out)  board.update(dt, hands)
@@ -24,14 +24,16 @@ export function grow(c, g, x, y, w) {
   if (!g) return text(c, 'Full Grown', x, y + 32, 44, COLORS.white); const gap = 8, end = g.next ? 96 : 0, k = (w - end + gap) / g.of - gap; if (g.next) glyph(c, g.next, x + w - 38, y + 14, 80, COLORS.gold);
   for (let i = 0; i < g.of; i++) { const a = x + i * (k + gap), p = i < g.done ? 1 : i === g.done ? g.part : 0; c.save(); c.beginPath(); c.roundRect(a, y, k, 34, Math.min(12, k / 2)); c.clip(); c.fillStyle = 'rgba(207,200,255,.25)'; c.fillRect(a, y, k, 34); c.fillStyle = COLORS.gold; c.fillRect(a, y, k * p, 34); c.restore(); }
 }
+export const LIVE = 172;
 export function live(c, l, x, y, w, near) {
-  c.beginPath(); c.roundRect(x, y, w, 124, 28); c.fillStyle = 'rgba(255,207,135,.13)'; c.fill(); c.strokeStyle = near ? COLORS.gold : 'rgba(255,207,135,.5)'; c.lineWidth = near ? 8 : 4; c.stroke();
-  if (l.icon) glyph(c, l.icon, x + 46, y + 36, 38, COLORS.gold); text(c, l.label, x + (l.icon ? 74 : 28), y + 48, 34, COLORS.gold); pips(c, l.n, l.of, x + w - 40, y + 36); if (l.count) text(c, `${l.n} Of ${l.of} ${l.count}`, x + w - 40 - l.of * 38, y + 48, 34, COLORS.gold, 'right', 290);
-  text(c, l.text, x + 28, y + 100, 44, COLORS.white, 'left', w - 56);
+  c.beginPath(); c.roundRect(x, y, w, LIVE, 28); c.fillStyle = 'rgba(255,207,135,.13)'; c.fill(); c.strokeStyle = near ? COLORS.gold : 'rgba(255,207,135,.5)'; c.lineWidth = near ? 8 : 4; c.stroke();
+  const left = x + (l.icon ? 76 : 28); if (l.icon) glyph(c, l.icon, x + 48, y + 38, 40, COLORS.gold); text(c, l.label, left, y + 50, 36, COLORS.gold, 'left', w - 116 - l.of * 38); pips(c, l.n, l.of, x + w - 40, y + 38); // each on its own line, so nothing is ever squeezed in beside something else
+  text(c, l.text, x + 28, y + (l.count ? 104 : 122), 44, COLORS.white, 'left', w - 56); if (l.count) text(c, `${l.n} Of ${l.of} ${l.count}`, x + 28, y + 152, 36, COLORS.gold, 'left', w - 56);
 }
 export function button(c, b, near) {
   const off = b.look === 'off'; c.fillStyle = near ? COLORS.gold : COLORS[b.look]; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 44); c.fill();
   const ink = off && !near ? '#d8d2ff' : COLORS.ink, x = b.x + b.w / 2, y = b.y + b.h / 2; if (!b.icon) return text(c, b.label, x, y + 24, 68, ink, 'center', b.w - 40);
+  if (b.stack) { glyph(c, b.icon, x, y - 28, 92, ink); text(c, b.label, x, y + 72, 50, ink, 'center', b.w - 20); return; }
   const size = b.label ? 76 : 84, gap = b.label ? 22 : 0; c.font = font(68); const wide = Math.min(b.label ? c.measureText(b.label).width : 0, b.w - 40 - size - gap), left = x - (size + gap + wide) / 2; // glyph and words, centred together
   glyph(c, b.icon, left + size / 2, y, size, ink); if (b.label) text(c, b.label, left + size + gap, y + 24, 68, ink, 'left', wide + 1);
 }

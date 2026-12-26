@@ -42,14 +42,18 @@ const MODELS = {
   },
   flask(id) { // a skin, bottled
     const [dark, mid, light] = SKINS[id].colors;
-    return [[lathe([[0, -0.9], [0.5, -0.86], [0.72, -0.5], [0.74, -0.1], [0.5, 0.35], [0.24, 0.5], [0.22, 0.72]], 16), mid, 0.5], [lathe([[0.75, -0.42], [0.77, -0.3], [0.755, -0.16]], 16), light, 0.7], [lathe([[0.62, -0.72], [0.73, -0.6], [0.75, -0.5]], 16), dark, 0.3], [at(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 18), [0, 0.78, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.26, 0.06, 6, 20).rotateX(Math.PI / 2), [0, 0.52, 0]), BRASS, 0.2]];
+    return [[lathe([[0, -0.9], [0.5, -0.86], [0.72, -0.5], [0.74, -0.1], [0.5, 0.35], [0.24, 0.5], [0.22, 0.72]], 16), mid, 0.5], [lathe([[0.75, -0.42], [0.77, -0.3], [0.755, -0.16]], 16), light, 0.7], [lathe([[0.62, -0.72], [0.73, -0.6], [0.75, -0.5]], 16), dark, 0.3], [at(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 18), [0, 0.78, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.26, 0.06, 6, 20).rotateX(Math.PI / 2), [0, 0.52, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.15, 0.04, 5, 14), [0, 0.98, 0], [0, Math.PI / 2, 0]), BRASS, 0.2]];
   },
 };
 const cache = {}; export const modelOf = (it) => cache[it.id] ||= craft(it.slot === 'skin' ? MODELS.flask(it.id) : MODELS[it.id]());
+// How each one hangs on its hook at the Maker: where its own middle is from the dip of the hook (metres: up, toward him), and how far it tips forward.
+// Goggles by their strap, a cap over the tip, collars and scarves by the ring, a flask by the little ring on its stopper
+export const HANG = { goggles: { up: -0.044, out: 0.026, tilt: 1.05 }, cap: { up: -0.031, out: 0.014, tilt: 0.12 }, collar: { up: -0.046, out: 0, tilt: Math.PI / 2 }, scarf: { up: -0.042, out: 0, tilt: Math.PI / 2 }, flask: { up: -0.052, out: 0, tilt: 0 } };
+export const hangOf = (it) => HANG[it.id] || HANG.flask;
 export const MINI = { hat: 0.052, neck: 0.045, skin: 0.05 }; // metres per model unit in his hand and on a peg
 
 export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, peg }) {
-  const list = [], a = V(), b = V(), seatP = V(), seatQ = new THREE.Quaternion(), fits = {}; let body = null, sweep = -9;
+  const list = [], a = V(), b = V(), seatP = V(), seatQ = new THREE.Quaternion(), hung = new THREE.Euler(), fits = {}; let body = null, sweep = -9;
   function refit() { // where things sit on this body
     const A = body = rig.anatomy, P = A.P, dir = P.neck2.clone().sub(P.neck1).normalize(), mid = P.neck1.clone().lerp(P.neck2, THREE.MathUtils.lerp(0.1, 0.45, A.a));
     fits.hat = { bone: rig.I.head, p: A.H.clone().sub(P.head), q: new THREE.Quaternion(), k: A.R }; fits.neck = { bone: rig.I.neck1, p: mid.sub(P.neck1), q: new THREE.Quaternion().setFromUnitVectors(Y, dir), k: THREE.MathUtils.lerp(0.245, 0.215, A.a) * Math.max(1, 1.2 - A.a * 0.21) }; /* small ones have thicker necks */ fits.neck.p.addScaledVector(V(0, 0, -1).applyQuaternion(fits.neck.q), fits.neck.k * 0.06); tintLids();
@@ -89,7 +93,7 @@ export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, 
         if (o.slot === 'skin') { let d = 9; for (const B of rig.balls) d = Math.min(d, o.pos.distanceTo(B.p) - B.r); if (d > 0.16) o.free = true; if (shown && o.free && d < 0.045) { o.free = false; dress(o); } }
         else { const k = seat(o.slot), reach = 0.1 + k * 0.6; b.copy(seatP); if (o.slot === 'hat') b.addScaledVector(a.set(0, 1, 0).applyQuaternion(seatQ), k * 0.75); let d = o.pos.distanceTo(b); for (const B of rig.balls) d = Math.min(d, o.pos.distanceTo(B.p) - B.r - 0.03 + reach); /* touching Xeno anywhere will do */ if (d > reach + 0.12) o.free = true; near = shown && o.free ? clamp(1 - (d - reach) / 0.35, 0, 1) : 0; want = THREE.MathUtils.lerp(mini, k, near * near * 0.8); if (near >= 1) dress(o); }
       } else { o.free = true; if (o.state === 'free') { o.state = 'home'; o.t = 0; } }
-      o.k += (want * o.born - o.k) * Math.min(1, dt * 12); o.mesh.scale.setScalar(Math.max(1e-4, o.k)); if (o.state === 'rest') { if (shownOff) o.mesh.rotation.set(0.12, o.spin1 = (o.spin1 || 0) + dt * 0.8, 0); else o.mesh.rotation.set(0, peg.turn, 0); } else if (near) o.mesh.quaternion.slerp(seatQ, Math.min(1, dt * 8));
+      o.k += (want * o.born - o.k) * Math.min(1, dt * 12); o.mesh.scale.setScalar(Math.max(1e-4, o.k)); if (o.state === 'rest') { if (shownOff) o.mesh.rotation.set(0.12, o.spin1 = (o.spin1 || 0) + dt * 0.8, 0); else o.mesh.quaternion.setFromEuler(hung.set(hangOf(o.it).tilt, peg.turn - peg.q(o.it.id), 0, 'YXZ')); } else if (near) o.mesh.quaternion.slerp(seatQ, Math.min(1, dt * 8));
     }
   }
   cols(own.s.worn.skin, U.uSkinB.value); U.uPatB.value = SKINS[own.s.worn.skin || 'own'].pattern; U.uSweep.value = -9;

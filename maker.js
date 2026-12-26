@@ -13,24 +13,26 @@
 //   maker.face(k, p)     turns it from him (0) to face p (1)
 //   maker.peg(id)        where a thing hangs
 import * as THREE from 'three';
+import { aimRay } from './aim.js';
 import { RANK } from './hint.js';
 import { at, craft, lathe } from './craft.js';
 import { shopOf } from './bunkitems.js';
 import { glyph } from './icons.js';
 import { FREE, CATALOG, SHELVES, WAKE, WHO, forYou, onShelf } from './own.js';
 import { COLORS } from './ui.js';
-import { MINI, modelOf } from './wear.js';
+import { MINI, hangOf, modelOf } from './wear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const SPOT = { x: 0.75, y: 0, z: -0.05 }; // where it stands now (moveTo)
 const TURN = () => Math.atan2(-SPOT.x, -SPOT.z), STEP = Math.PI / 5, RAIL = 0.42; // it faces him; one click of the ring; how high the rail is over the bowl
 
+const ray = new THREE.Ray();
 export const facing = { turn: TURN(), k: 0, big: 0, near: 0, arms: 0 }; // k: 1 while it faces the close-up; big: how much larger the thing over the bowl is then; near: 1 once it is up; arms: how far they have unfolded
 const WIDE = () => 0.32 + 0.68 * facing.arms, TALL = () => 0.3 + 0.7 * facing.arms;
-const HOOKS = 6, hookAt = (i) => (i - (HOOKS - 1) / 2) * 0.52, OPENED = 212, WRITTEN = 320; // pixels of the sign: the shelf buttons, the words under them
+const HOOKS = 6, DIP = { up: -0.054, out: 0.026 }, hookAt = (i) => (i - (HOOKS - 1) / 2) * 0.52, OPENED = 212, WRITTEN = 320; // pixels of the sign: the shelf buttons, the words under them
 export function makerPegs(top) { // six hooks along a rail that curves round behind the bowl
   const m = new THREE.Matrix4(), out = {};
-  CATALOG.forEach((it) => { const on = onShelf(it.slot), q = hookAt(on.indexOf(it) + Math.floor((HOOKS - on.length) / 2)) /* each shelf in the middle of the rail */, x = Math.sin(q) * 0.27, y = RAIL - 0.085, z = 0.01 - Math.cos(q) * 0.27; out[it.id] = { local: V(x, y, z), q, p: () => V(x * WIDE(), top() + y * TALL(), z * WIDE()).applyMatrix4(m.makeRotationY(facing.turn).setPosition(SPOT.x, SPOT.y, SPOT.z)) }; }); return out;
+  CATALOG.forEach((it) => { const on = onShelf(it.slot), q = hookAt(on.indexOf(it) + Math.floor((HOOKS - on.length) / 2)) /* each shelf in the middle of the rail */, h = hangOf(it), r = 0.27 - DIP.out - h.out, x = Math.sin(q) * r, y = RAIL + DIP.up + h.up, z = 0.01 - Math.cos(q) * r; out[it.id] = { local: V(x, y, z), q, p: () => V(x * WIDE(), top() + y * TALL(), z * WIDE()).applyMatrix4(m.makeRotationY(facing.turn).setPosition(SPOT.x, SPOT.y, SPOT.z)) }; }); return out;
 }
 
 export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buzz, mat, wake, pegs, line }) {
@@ -40,8 +42,8 @@ export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buz
   parts.push([lathe([[0.1, -0.172], [0.106, -0.158], [0.09, -0.145], [0.058, -0.132], [0.09, -0.108]], 22), DARK], [at(new THREE.TorusGeometry(0.103, 0.005, 4, 26).rotateX(Math.PI / 2), [0, -0.16, 0]), GOLD, 0.7]); // the collar that sits on the jar, which is its body (things.js)
   for (const q of [0.95, -0.95, Math.PI]) parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.1, -0.415], [0.124, -0.37], [0.13, -0.29], [0.121, -0.2], [0.13, -0.12], [0.15, -0.04]].map(([r, h]) => V(Math.sin(q) * r, h, Math.cos(q) * r))), 12, 0.0085, 6), HORN], [at(new THREE.SphereGeometry(0.013, 8, 6), [Math.sin(q) * 0.13, -0.29, Math.cos(q) * 0.13]), GOLD, 0.7]); // three horns hold jar and bowl together, one of them behind
   const bend = (q, y) => V(Math.sin(q) * 0.27, y, 0.01 - Math.cos(q) * 0.27); // one rail for everything he owns, held up by two horns
-  const rail = []; rail.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1.62, -1, -0.5, 0, 0.5, 1, 1.62].map(q => bend(q, RAIL))), 22, 0.011, 6), HORN]); for (const x of [-1, 1]) rail.push([at(new THREE.SphereGeometry(0.018, 8, 6), bend(x * 1.62, RAIL).toArray()), GOLD, 0.8], [new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x * 0.09, -0.08, -0.05), V(x * 0.19, -0.02, -0.12), V(x * 0.215, 0.18, -0.16), bend(x * 0.78, RAIL)]), 10, 0.012, 6), HORN]);
-  for (let i = 0; i < HOOKS; i++) { const p = bend(hookAt(i), 0), h = new THREE.TorusGeometry(0.02, 0.0045, 4, 8, Math.PI * 1.2); rail.push([at(h, [p.x, RAIL - 0.028, p.z], [0, Math.PI / 2, 0]), GOLD, 0.7]); }
+  const rail = []; rail.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1.62, -1, -0.5, 0, 0.5, 1, 1.62].map(q => bend(q, RAIL))), 22, 0.011, 6), HORN]); for (const x of [-1, 1]) rail.push([at(new THREE.SphereGeometry(0.018, 8, 6), bend(x * 1.62, RAIL).toArray()), GOLD, 0.8], [new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x * 0.09, -0.08, -0.05), V(x * 0.19, -0.02, -0.12), V(x * 0.215, 0.18, -0.16), bend(x * 1.04, RAIL)]), 10, 0.012, 6), HORN]);
+  for (let i = 0; i < HOOKS; i++) { const q = hookAt(i), p = bend(q, RAIL), h = new THREE.CatmullRomCurve3([[0.012, 0.004], [0, 0.0145], [-0.0135, 0.004], [-0.009, -0.016], [-0.002, -0.036], [0.008, -0.052], [DIP.out, DIP.up - 0.004], [0.042, -0.05], [0.048, -0.034]].map(([out, up]) => V(0, up, out))); rail.push([at(new THREE.TubeGeometry(h, 16, 0.004, 5), p.toArray(), [0, -q, 0]), GOLD, 0.7], [at(new THREE.SphereGeometry(0.0062, 6, 5).translate(0, -0.034, 0.048), p.toArray(), [0, -q, 0]), GOLD, 0.7]); } // over the rail, down behind and up again toward him: things hang in the dip
   const top = new THREE.Mesh(craft(parts), mat); head.add(top); const arms = new THREE.Mesh(craft(rail), mat); head.add(arms); // the arms fold in to fit through the hatch
   const knobs = [[new THREE.TorusGeometry(0.155, 0.014, 6, 36).rotateX(Math.PI / 2).scale(1, 1.5, 1), 0x5b4aa8]]; for (let i = 0; i < 20; i++) { const q = i / 20 * Math.PI * 2; knobs.push([at(new THREE.SphereGeometry(i % 2 ? 0.008 : 0.012, 6, 4), [Math.sin(q) * 0.168, 0, Math.cos(q) * 0.168]), i % 2 ? HORN : GOLD, i % 2 ? 0 : 0.8]); }
   const ring = new THREE.Mesh(craft(knobs), mat); ring.position.y = -0.018; head.add(ring);
@@ -83,7 +85,7 @@ export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buz
   function chipAt(p) { return chips.find(c => p.x > c.x - 6 && p.x < c.x + c.w + 6 && p.y > c.y - 5 && p.y < c.y + c.h + 5) || null; }
   function reachShelves(h) { // a fingertip on one, or point at it and pinch
     const i = h.i, px = (v) => ({ x: (v.x / 0.36 + 0.5) * 768, y: cv.height / 2 - v.y / 0.36 * 768 }); let c = null, touch = false;
-    if (chips.length && sign.visible) { sign.updateWorldMatrix(true, false); for (const p of [h.tip, ...h.points]) { sign.worldToLocal(a.copy(p)); if (Math.abs(a.z) < 0.02 && (c = chipAt(px(a)))) { touch = true; break; } } if (!c) { sign.worldToLocal(a.copy(h.palm)); sign.worldToLocal(b.copy(h.palm).add(h.dir)).sub(a); if (a.z > 0 && b.z < 0) c = chipAt(px(a.addScaledVector(b, -a.z / b.z))); } }
+    if (chips.length && sign.visible) { sign.updateWorldMatrix(true, false); for (const p of [h.tip, ...h.points]) { sign.worldToLocal(a.copy(p)); if (Math.abs(a.z) < 0.02 && (c = chipAt(px(a)))) { touch = true; break; } } if (!c) { aimRay(h, ray); sign.worldToLocal(a.copy(ray.origin)); sign.worldToLocal(b.copy(ray.origin).add(ray.direction)).sub(a); if (a.z > 0 && b.z < 0) c = chipAt(px(a.addScaledVector(b, -a.z / b.z))); } }
     over[i] = !!c; if (c?.id !== hov[i]?.id && c) buzz(h, 0.2, 15); if (c && (touch ? !h.onChip : h.pressed)) { buzz(h, 0.6, 40); snd.play('button', { at: bowl }); open(c.to); } h.onChip = touch; hov[i] = c;
   }
   function choose(d) { if (due || flying()) return; sel = (sel + d + list.length) % list.length; ghost.geometry = model(pick()); flash = 1; snd.play('scan', { vol: 0.35, at: bowl }); }

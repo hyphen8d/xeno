@@ -84,7 +84,7 @@ export function* grow(A, cell) {
   const spot = (x, y, z, r) => spots.push([x, y, z, r, y > H.y + R * 0.6], [-x, y, z, r, y > H.y + R * 0.6]);
   // glowing marks: a line of dots down each side that gets busier with age, dots on the cheeks and thighs, rings on the tail
   const n = Math.round(L(5, 7)); for (let i = 0; i < n; i++) { const t = i / (n - 1), z = P.chest.z + 0.14 + (P.hips.z - 0.16 - P.chest.z - 0.14) * t, y = P.chest.y + (P.hips.y - P.chest.y) * t; spot(0.25, y + 0.14 + Math.sin(t * 6.3) * 0.02, z, L(0.052, 0.04) * (1 - Math.abs(t - 0.4) * 0.5)); if (a > 0.3 && i % 2) spot(0.27, y + 0.0, z + 0.03, 0.036); }
-  for (const [x, y, z, r] of [[0.8, -0.3, 0.36, 0.055], [0.86, -0.04, 0.08, 0.042], [0.74, -0.54, 0.06, 0.036], [0.3, 0.8, 0.1, 0.06], [0.36, 0.78, -0.18, 0.045]]) spot(x * R, H.y + y * R, H.z + z * R, r * R * 2);
+  for (const [x, y, z, r] of [[0.8, -0.3, 0.36, 0.055], [0.86, -0.04, 0.08, 0.042], [0.74, -0.54, 0.06, 0.036], [0.3, 0.8, 0.1, 0.06], [0.35, 0.78, -0.34, 0.045]]) spot(x * R, H.y + y * R, H.z + z * R, r * R * 2);
   spot(P.HL1.x + 0.19, P.HL1.y - 0.02, P.HL1.z + 0.02, 0.05); spot(P.HL1.x + 0.19, P.HL1.y - 0.16, P.HL1.z + 0.06, 0.036); spot(P.FL1.x + 0.15, P.FL1.y - 0.06, P.FL1.z, 0.045); spot(P.FL1.x + 0.15, P.FL1.y - 0.19, P.FL1.z - 0.03, 0.034);
   const top = mix(lin(0x1f9aa8), lin(0x1b4f86), a), deep = mix(lin(0x2a63b8), lin(0x1a1f55), a), belly = mix(lin(0xc9f2e4), lin(0x9fd0d8), a), paw = mix(lin(0x2b57a6), lin(0x161a44), a);
   // marks and mouth are stored so that skin.js can draw their edges sharp at any size: a round mark as the way to its middle (in radii, so 1 = the rim;

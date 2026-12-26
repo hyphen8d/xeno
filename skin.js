@@ -74,6 +74,8 @@ export function skinMaterial(U) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dot(slope, dFdx(vRest)), hy = dot(slope, dFdy(vRest));
           vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2) * 0.0035 * uScale * rough; normal = normalize(abs(det) * normal - gr); }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (vInfo.y > 3.5) { reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0); } // nostrils are holes: they never shine`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 V = normalize(vViewPosition); float rim = pow(1.0 - clamp(dot(normal, V), 0.0, 1.0), 2.6);
           float breathe = 0.82 + 0.18 * sin(uTime * 1.7 + vRest.z * 5.0);
