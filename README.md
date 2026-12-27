@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://hyphen8d.github.io/xeno/"><img src="docs/pictures/hero.webp" alt="Xeno, a small blue alien creature with glowing spots, on its round cushion in a wooden spaceship. A ringed planet fills the window behind it." width="100%"></a>
+  <a href="https://hyphen8d.github.io/xeno/"><img src="docs/pictures/hero.webp" alt="The Xeno logo, with an egg for the letter o, and the words: An alien pet that chose you. Beside it Xeno, a small blue alien creature with glowing spots, stands on its round cushion in a wooden spaceship." width="100%"></a>
 </p>
 
 <h3 align="center">You wake on a quiet ship, next to an egg that has chosen you.</h3>
@@ -39,7 +39,7 @@ Xeno is an alien virtual pet that lives in your browser. It is made for bare han
       Hold your hands close to the egg. Its veins light up, it wobbles, and then it cracks.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/pictures/feed.webp" alt="A hand holds a glowing golden fruit beside Xeno's mouth." width="100%">
+      <img src="docs/pictures/feed.webp" alt="Xeno opens its mouth wide for a golden fruit that a hand holds out." width="100%">
       <h3>Feed it light</h3>
       Pick a glowing fruit and hold it near Xeno's mouth. Watch the light slide down its throat, and see what it can do after.
     </td>
@@ -80,11 +80,12 @@ Open **[hyphen8d.github.io/xeno](https://hyphen8d.github.io/xeno/)** on the devi
 | --- | --- | --- |
 | **Start** | Open the page in the Quest's browser, then **Enter VR** | **Play On Screen** |
 | **Pet Xeno** | Move your hand over it | Drag over it |
-| **Feed, Play, Make** | Press the button on the panel to your left, or point at the name and pinch | Tap the button, or the thing itself |
+| **Feed, Play, Make** | Press the button on the panel at your front left, or point at the name and pinch | Tap the button, or the thing itself |
+| **Go to your bunk** | Press **Bunk** on the panel, or point at the bunk and pinch | Tap the bunk |
 | **Give it fruit** | Pinch a fruit and hold it to Xeno's mouth | Drag the fruit to its mouth |
 | **Throw** | Grab the orb and throw it | Drag the orb and flick up |
 | **Look around** | Just look | Drag anywhere else |
-| **Menu** | Press the small panel on your left | **Menu**, or the Escape key |
+| **Menu** | The panel at your front left is the menu: press it with a finger | **Menu**, or the Escape key |
 
 **In the headset** you stand in one spot: no walking, and nothing to pick up off the floor. Everything comes to your own height, and playing in a chair works too. So do controllers: grab with the grip or trigger, turn with the right stick and step with the left.
 
