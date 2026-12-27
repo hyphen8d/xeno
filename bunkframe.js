@@ -40,5 +40,5 @@ export function buildBunk({ horn: H, quilt: Q, light }) {
   // the lamp's arm and cup, and the hook
   { const [x, y, z] = SPOTS.lamp.p; H.tube(line([[1.0, 0.86, -0.45], [0.97, 0.9, -0.3], [0.88, 0.98, -0.25], [x, y - 0.05, z]]), (v) => 0.03 - 0.012 * v, 6, 9, { c: PALE }); H.surf(12, 4, (u, v) => { const a = -u * TAU, r = [0.012, 0.05, 0.066, 0.056, 0.05][Math.round(v * 4)], h = [-0.06, -0.045, -0.004, -0.002, -0.012][Math.round(v * 4)]; return V(x + cos(a) * r, y + h, z + sin(a) * r); }, { c: GOLD }); }
   { const [x, y, z] = SPOTS.hook.p; H.tube(line([[-1.02, 1.62, -0.44], [-1.0, 1.77, -0.33], [-0.985, 1.79, -0.2], [x, 1.73, z + 0.015], [x, y - 0.005, z + 0.02], [x, y - 0.02, z - 0.005], [x, y, z - 0.03]]), (v) => 0.024 - 0.015 * v, 6, 14, { c: PALE }); }
-  H.m = Q.m = null; light(toRoom(V(0, 1.55, 0.9)), col(0xffc070), 0.75); light(toRoom(V(0.3, 0.9, 1.3)), col(0xc09aff), 0.35);
+  H.m = Q.m = null; light(toRoom(V(0.3, 0.9, 1.3)), col(0xc09aff), 0.35);
 }

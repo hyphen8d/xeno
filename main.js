@@ -30,7 +30,7 @@ import { createPanel } from './panel.js';
 import { createMenu } from './menu.js';
 import { createStatus } from './status.js';
 import { createBackup } from './backup.js';
-import { cardsNow, missionLive, petted, played, wishLive } from './help.js';
+import { cardsNow, missionLive, petPart, petted, played, wishLive } from './help.js';
 import { createSolids } from './solids.js';
 import { createShip } from './ship.js';
 import { createSigns } from './signs.js';
@@ -200,7 +200,7 @@ const next = () => { const s = data.stage < TOP && STAGES[data.stage]; return s 
 function hud() {
   const l = lights(data), fed = data.born ? { n: l.n, of: l.of, color: '#' + (FOOD[l.food] || 0xcfc8ff).toString(16).padStart(6, '0') } : null;
   const g = growth(data), grow = data.born ? g && { ...g, next: next() } : { of: 1, done: 0, part: +(egg?.warm || 0).toFixed(1), next: '' }, mission = data.born ? missionLive(own) : null; status.set({ name: data.born ? STAGES[data.stage - 1].name : 'Egg', day: data.born ? `Day ${dayNumber(data)}` : 'Keep It Warm', grow, lights: fed, crystals: own.left(), mission });
-  const n = played(data), info = data.born ? { name: STAGES[data.stage - 1].name, day: `Day ${dayNumber(data)} Together`, grow, lights: fed, crystals: own.left(), tasks: [['Pet Xeno Today', petted(data)], ['Play Together Today', n >= FETCHES, n, FETCHES]], live: mission || wishLive(own), muted } : { name: 'Egg', day: 'Warm It To Hatch It', grow, tasks: [], live: null, muted }; panel.set({ ...info, places: !!data.born, here: stations.on }); menu.set(info); }
+  const n = played(data), info = data.born ? { name: STAGES[data.stage - 1].name, day: `Day ${dayNumber(data)} Together`, grow, lights: fed, crystals: own.left(), tasks: [['Pet Xeno Today', petted(data), petPart(data, mind.warmth)], ['Play Together Today', n >= FETCHES, n, FETCHES]], live: mission || wishLive(own), muted } : { name: 'Egg', day: 'Warm It To Hatch It', grow, tasks: [], live: null, muted }; panel.set({ ...info, places: !!data.born, here: stations.on }); menu.set(info); }
 
 // 5 quick taps on the version label open dev mode, like the hub's label. It has its own save, so his is written down first
 { let taps = 0, t0 = 0; $('ver').onclick = () => { const now = Date.now(); if (now - t0 > 2500) taps = 0; t0 = now; if (++taps < 5) return; taps = 0; if (dev) { dev.flip(true); return; } if (mode !== 'menu') stop(); else if (data.born) save(); location.href = './?dev=1#panel'; }; }

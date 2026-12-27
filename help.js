@@ -11,7 +11,7 @@ import { WAKE, CATALOG, GOODS } from './own.js';
 
 export const wishLive = (own) => { const w = own.s.wish, k = ON.wish && w && !w.done && WISHES[w.id]; return k ? { card: 'wish', label: 'Its Wish', text: k.text, n: w.n, of: k.need } : null; };
 export const missionLive = (own) => { const j = own.awake() && own.job(); return j ? { card: 'jobs', icon: 'mission', label: 'Your Mission', text: j.how, n: own.s.jobN, of: j.need, count: j.count } : null; };
-export const petted = (d) => counted(d) || d.dayPet > 0, played = (d) => (counted(d) ? FETCHES : Math.min(FETCHES, d.dayFetch));
+export const petted = (d) => counted(d) || d.dayPet > 0, petPart = (d, warmth) => (petted(d) ? 1 : Math.min(0.9, Math.floor(warmth * 10) / 10)) /* in tenths, so the panel is redrawn only now and then */, played = (d) => (counted(d) ? FETCHES : Math.min(FETCHES, d.dayFetch));
 // text: [in the headset, on a screen];  live: what he is doing right now;  when: is it possible at all;  now: is it a good next step;  done: finished for today
 export const CARDS = [
   { id: 'egg', title: 'Warm The Egg', text: ['Hold your hands close until it hatches.', 'Press and hold on it until it hatches.'], when: (d) => !d.born, now: () => true },
