@@ -4,7 +4,7 @@
 // Only the two small sizes are ever shown, so a card never gives away what Xeno grows into.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const root = path.resolve(__dirname, '..'), README = process.argv.includes('--readme'), out = path.join(root, README ? 'docs/pictures' : 'help'), only = process.argv.slice(2).find(a => !a.startsWith('--'))?.split(',');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 // In each shot: run(seconds, until) plays the game, near(name) brings a station beside him, hand(i, p, squeeze) puts a hand at p, cam(from, to, fov) is where the picture is taken from.
 const SHOTS = {
   egg: ['?egg=1', () => { const m = X.egg.mid; hand(0, V(m.x - 0.14, m.y + 0.02, m.z + 0.12)); hand(1, V(m.x + 0.15, m.y + 0.02, m.z + 0.1)); run(1.6); cam(V(0.25, m.y + 0.28, m.z + 0.85), m, 38); }],
@@ -36,21 +36,23 @@ const SHOTS = {
     const p = await browser.newPage(), u = await p.evaluate(async ([a, b, W, H]) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (const [i, s] of [a, b].entries()) { const m = new Image(); m.src = s; await m.decode(); g.drawImage(m, W / 4, 0, W / 2, H, i * W / 2, 0, W / 2, H); } g.fillStyle = '#4dffd2'; g.fillRect(W / 2 - 3, 0, 6, H); return c.toDataURL('image/webp', 0.82); }, [a, b, W, H]); await p.close(); return u;
   };
   await Promise.all([0, 1, 2].map(async () => { for (let s; (s = todo.shift());) {
-    const [name, [url, fn, before, { W = 800, H = 480 } = {}]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
-    const u = await p.evaluate(async ([src, W, H]) => {
+    const [name, [url, fn, before, { W = 800, H = 480, file } = {}]] = s; const shoot = async (url) => { const p = await browser.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction(() => window.__xeno?.ready, null, { timeout: 90000 });
+    const u = await p.evaluate(async ([src, W, H, jpg]) => {
       const { CATALOG } = await import('./own.js'), X = window.__xeno, T = X.THREE, V = (x, y, z) => new T.Vector3(x, y, z), c = new T.PerspectiveCamera(40, W / H, 0.03, 400); X.renderer.setAnimationLoop(null); X.t = 0; X.hint.want = X.hint.flash = () => {};
       const run = (s, f) => { for (let i = 0; i < s * 60; i++) { X.t += 1 / 60; if (f?.()) return; X.step(1 / 60); } }, sqz = [0, 0], sq = (i, k) => { sqz[i] = k; }, hand = (i, at, k) => { if (k !== undefined) sqz[i] = k; at = at.clone(); X.hands.list[i].see = (dt) => X.hands.list[i].reach(at, sqz[i], dt); };
       for (const h of X.hands.list) h.see = () => { h.on = h.mesh.visible = false; }; const home = () => run(12, () => X.state === 'home'), cam = (from, to, fov) => { c.position.copy(from); c.lookAt(to); c.fov = fov; c.updateProjectionMatrix(); };
       const near = (n) => { X.stations.go(n, true); run(0.8); }; // a station beside him
       const face = (d, side, up, fov, low = 0) => { const h = X.rig.head, a = X.rig.yaw + side; cam(V(h.x + Math.sin(a) * d, h.y + up * d, h.z + Math.cos(a) * d), V(h.x, h.y - X.rig.size * 0.12 + low, h.z), fov); }; // from in front of its face, a little to one side
+      const shade = (g, W, H) => { const f = g.createLinearGradient(0, 0, W * 0.62, 0); f.addColorStop(0, 'rgba(8,6,30,.86)'); f.addColorStop(0.55, 'rgba(8,6,30,.45)'); f.addColorStop(1, 'rgba(8,6,30,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H); }; // the logo and a line of words on a picture
+      const draw = (g, logo, x, y, h) => { g.shadowColor = 'rgba(77,255,210,.4)'; g.shadowBlur = 50; g.drawImage(logo, x, y, h * logo.width / logo.height, h); g.shadowBlur = 0; }, line = (g, s, x, y, size) => { g.font = `${size}px "Lilita One"`; g.fillStyle = '#eafffa'; g.fillText(s, x, y); };
       const put = (o, at, k) => { o.mesh.visible = true; X.scene.attach(o.mesh); o.mesh.position.copy(at); o.mesh.scale.multiplyScalar(k); }; // for the picture only
       X.start('vr'); X.camera.position.set(0, 1.3, 0); X.panel.show(false); const film = eval('(' + src + ')')(); X.hint.mesh.visible = X.panel.group.visible = X.stations.names.visible = false; X.renderer.setPixelRatio(1); X.renderer.setSize(W, H); X.renderer.render(X.scene, c);
       if (film?.frames) { const all = []; for (let i = 0; i < film.frames; i++) { run(1 / film.fps, film.each); X.hint.mesh.visible = X.panel.group.visible = X.stations.names.visible = false; X.renderer.render(X.scene, c); all.push(X.renderer.domElement.toDataURL('image/jpeg', 0.95)); } return { all, fps: film.fps }; } // a moving picture
-      if (film?.title) { await document.fonts.load('200px "Lilita One"'); const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'); g.drawImage(X.renderer.domElement, 0, 0); film.title(g, W, H); return k.toDataURL('image/webp', 0.9); }
+      if (film?.title) { await document.fonts.load('200px "Lilita One"'); const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'); g.drawImage(X.renderer.domElement, 0, 0); const logo = new Image(); logo.src = 'assets/logo.svg'; await logo.decode(); film.title(g, W, H, logo); return k.toDataURL(jpg ? 'image/jpeg' : 'image/webp', 0.9); }
       return X.renderer.domElement.toDataURL('image/webp', 0.82);
-    }, [fn.toString(), W, H]);
+    }, [fn.toString(), W, H, !!file]);
     await p.close(); return u; };
-    let u = await shoot(url); if (u.all) { film(name, u); continue; } if (before) u = await join(await shoot(before), u, W, H); const buf = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, name + '.webp'), buf); console.log(name, Math.round(buf.length / 1024) + ' KB');
+    let u = await shoot(url); if (u.all) { film(name, u); continue; } if (before) u = await join(await shoot(before), u, W, H); const buf = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(file ? path.join(root, file) : path.join(out, name + '.webp'), buf); console.log(name, Math.round(buf.length / 1024) + ' KB');
   } }));
   await browser.close(); srv.close();
 })();

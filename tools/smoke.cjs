@@ -21,7 +21,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 // drawn costs about twice as much as one that isn't (see open). A page that isn't listed runs in the last part, so a new one is never skipped.
 // Change the number of parts here and in .github/workflows/check.yml together (a mismatch fails).
 const PARTS = [
-  ['guards'],
+  ['guards', 'message'],
   ['life'],
   ['bunk'],
   ['nest', 'backup'],
@@ -366,6 +366,25 @@ async function runAll() {
         r = await t.page.evaluate(async () => { const c = (await import('./audio.js')).XenoAudio.ctx; await c.suspend(); const was = c.state; dispatchEvent(new Event('pointerdown')); await new Promise(r => setTimeout(r, 600)); return [was, c.state]; }); is(r[0] === 'suspended' && r[1] === 'running', 'a touch brings the sound back', r);
       } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
       check(name, t); await ctx.close();
+    }
+    if (mine('message')) {
+      // a message on a screen: all of it in view and clear of the card in the corner, also while Xeno is over at its nest
+      const name = 'message'; console.log(name); const t = await open(browser, base, '?stage=2&maker=1', { draw: 0 });
+      try {
+        await t.page.waitForFunction(() => window.__xeno && window.__xeno.ready, null, { timeout: 60000 }); await t.page.evaluate(() => __xeno.renderer.setAnimationLoop(null));
+        for (const [w, h] of [[1180, 820], [820, 1180], [390, 844]]) {
+          await t.page.setViewportSize({ width: w, height: h }); const r = await t.page.evaluate(() => {
+            const X = window.__xeno, m = X.hint.mesh, V = X.THREE.Vector3, out = { seen: 0, off: 0, under: 0 }; X.stop(); X.start('screen');
+            for (let i = 0; i < 300; i++) {
+              if (i % 60 === 0) { X.hint.flash('The Ship Needs Your Help', 'Every Mission Earns You Something.', { rank: 5 }); X.status.wake(); } X.step(1 / 30); if (!m.visible || m.material.opacity < 0.5) continue;
+              out.seen++; m.updateMatrixWorld(true); X.camera.updateMatrixWorld(); const p = [[-0.5, 0.12], [0.5, -0.12]].map(([x, y]) => m.localToWorld(new V(x, y, 0)).project(X.camera)), [l, r] = p.map(v => (v.x + 1) / 2 * innerWidth), [t, b] = p.map(v => (1 - v.y) / 2 * innerHeight), box = document.getElementById('status').getBoundingClientRect();
+              if (l < 0 || t < 0 || r > innerWidth || b > innerHeight) out.off++; if (l < box.right - 1 && t < box.bottom - 1) out.under++;
+            } return out;
+          });
+          r.seen > 100 && !r.off && r.under < 20 ? ok(`messages stay in view and clear of the corner card at ${w}x${h}`) : fail(`${name}: at ${w}x${h} ${JSON.stringify(r)}`); // under: a few steps while it glides over
+        }
+      } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); }
+      check(name, t); await t.page.close();
     }
     if (mine('backup')) {
       // the backup file: saved, brought back after the browser cleared everything, and never over a living creature with just a tap

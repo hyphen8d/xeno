@@ -1,15 +1,15 @@
 // The README's pictures, written to docs/pictures/ by: node tools/helpcards.cjs --readme [name,...]
 // Same helpers as the Help cards (see helpcards.cjs). Only the Hatchling is shown, and no toy or thing that has to be earned, so the README gives nothing away.
-// A shot can return { title(g, W, H) } to draw over the picture, or { frames, fps, each } to film it.
+// A shot can return { title(g, W, H, logo) } to draw over the picture, or { frames, fps, each } to film it.
 module.exports = {
   hero: ['?stage=1', () => {
-    home(); X.data.fav = 'top'; run(1.2); const h = X.rig.head; cam(V(h.x - 0.62, h.y + 0.12, h.z + 1.25), V(h.x - 0.42, h.y + 0.1, h.z), 40);
-    return { title(g, W, H) {
-      const f = g.createLinearGradient(0, 0, W * 0.62, 0); f.addColorStop(0, 'rgba(8,6,30,.86)'); f.addColorStop(0.55, 'rgba(8,6,30,.45)'); f.addColorStop(1, 'rgba(8,6,30,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H);
-      g.textBaseline = 'alphabetic'; g.font = '250px "Lilita One"'; g.fillStyle = '#4dffd2'; g.shadowColor = 'rgba(77,255,210,.5)'; g.shadowBlur = 60; g.fillText('Xeno', 84, 370);
-      g.shadowBlur = 0; g.font = '50px "Lilita One"'; g.fillStyle = '#d8d2ff'; g.fillText('An alien pet that chose you.', 92, 455);
-    } };
+    X.stop(); run(1.5); const h = X.rig.head; cam(V(h.x - 0.2, h.y + 0.14, h.z + 0.95), V(h.x - 0.36, h.y - 0.08, h.z), 40);
+    return { title(g, W, H, logo) { shade(g, W, H); draw(g, logo, 84, 180, 210); line(g, 'An alien pet that chose you.', 88, 475, 50); } };
   }, , { W: 1600, H: 640 }],
+  share: ['?stage=1', () => { // what a shared link shows (og:image in index.html), so it goes with the site
+    X.stop(); run(1.5); const h = X.rig.head; cam(V(h.x - 0.12, h.y + 0.14, h.z + 0.98), V(h.x - 0.3, h.y - 0.1, h.z), 40);
+    return { title(g, W, H, logo) { shade(g, W, H); draw(g, logo, 64, 185, 170); line(g, 'An alien pet that chose you.', 66, 430, 41); } };
+  }, , { W: 1200, H: 630, file: 'assets/share.jpg' }],
   egg: ['?egg=1', () => { const m = X.egg.mid; hand(0, V(m.x - 0.14, m.y + 0.02, m.z + 0.12)); hand(1, V(m.x + 0.15, m.y + 0.02, m.z + 0.1)); run(1.6); cam(V(0.25, m.y + 0.28, m.z + 0.85), m, 38); }],
   petting: ['?stage=1', () => {
     home(); X.data.fav = 'chin'; const p = V(), each = () => { p.copy(X.rig.head); p.y += X.rig.size * 0.3; p.x += 0.02 + Math.sin(X.t * 5) * 0.03; p.z += 0.02; hand(0, p); };
