@@ -3,6 +3,7 @@
 //   text(c, s, x, y, size, color, align, wide)   one line that shrinks to fit;   wrap(c, s, x, y, size, color, wide, max)   up to max centred lines
 //   live(c, l, x, y, w)                          what he is doing right now, { label, text, n, of }: a gold block LIVE high, n of the pips lit
 //   pips(c, n, of, right, y)                     a row of small dots, n of them lit, ending at right
+//   bar(c, k, right, y)                         a short bar, filled up to k (0..1), ending where the pips do
 //   lights(c, l, right, y, size)                 the light in its body: { n, of, color }, one small fruit for each game it lasts, ending at right
 //   grow(c, g, x, y, w)                          the days of this size, 34 high, and the shape of the next one (growHTML in menu.js)
 //   button(c, b, near)                           a button { x, y, w, h, label, icon (a name in icons.js), look: 'teal' | 'lilac' | 'off', stack: the icon over the words }
@@ -19,6 +20,7 @@ export function wrap(c, s, x, y, size, color, wide = 760, max = 2) {
   c.textAlign = 'center'; c.fillStyle = color; lines.forEach((l, i) => c.fillText(l, x, y + i * (size + 2) * 1.2));
 }
 export function pips(c, n, of, right, y) { if (of > 1) for (let i = 0; i < of; i++) { c.beginPath(); c.arc(right - (of - 1 - i) * 38, y, 11, 0, 7); c.lineWidth = 5; c.strokeStyle = c.fillStyle = COLORS.gold; i < n ? c.fill() : c.stroke(); } }
+export function bar(c, k, right, y) { const w = 114, h = 26, x = right + 11 - w; c.save(); c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.clip(); c.fillStyle = 'rgba(207,200,255,.25)'; c.fillRect(x, y - h / 2, w, h); c.fillStyle = COLORS.gold; c.fillRect(x, y - h / 2, w * k, h); c.restore(); }
 export function lights(c, l, right, y, size) { for (let i = 0; i < l.of; i++) { c.save(); if (i >= l.n) c.globalAlpha = 0.42; glyph(c, 'light', right - size / 2 - (l.of - 1 - i) * size * 1.02, y, size, i < l.n ? l.color : COLORS.lilac); c.restore(); } }
 export function grow(c, g, x, y, w) {
   if (!g) return text(c, 'Full Grown', x, y + 32, 44, COLORS.white); const gap = 8, end = g.next ? 96 : 0, k = (w - end + gap) / g.of - gap; if (g.next) glyph(c, g.next, x + w - 38, y + 14, 80, COLORS.gold);

@@ -24,7 +24,7 @@ import { MINI, hangOf, modelOf } from './wear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const SPOT = { x: 0.75, y: 0, z: -0.05 }; // where it stands now (moveTo)
-const TURN = () => Math.atan2(-SPOT.x, -SPOT.z), STEP = Math.PI / 5, RAIL = 0.42; // it faces him; one click of the ring; how high the rail is over the bowl
+const TURN = () => Math.atan2(-SPOT.x, -SPOT.z), STEP = Math.PI / 5, RAIL = 0.42, COVER = 0.12; // it faces him; one click of the ring; how high the rail is over the bowl; how big a cover for the bed floats there (half its length)
 
 const ray = new THREE.Ray();
 export const facing = { turn: TURN(), k: 0, big: 0, near: 0, arms: 0 }; // k: 1 while it faces the close-up; big: how much larger the thing over the bowl is then; near: 1 once it is up; arms: how far they have unfolded
@@ -48,9 +48,9 @@ export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buz
   const knobs = [[new THREE.TorusGeometry(0.155, 0.014, 6, 36).rotateX(Math.PI / 2).scale(1, 1.5, 1), 0x5b4aa8]]; for (let i = 0; i < 20; i++) { const q = i / 20 * Math.PI * 2; knobs.push([at(new THREE.SphereGeometry(i % 2 ? 0.008 : 0.012, 6, 4), [Math.sin(q) * 0.168, 0, Math.cos(q) * 0.168]), i % 2 ? HORN : GOLD, i % 2 ? 0 : 0.8]); }
   const ring = new THREE.Mesh(craft(knobs), mat); ring.position.y = -0.018; head.add(ring);
   // the picture of light over the bowl
-  const T = { value: 0 }, ghostM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: T, uGlow: U.uGlow, uFull: { value: 0 }, uShow: { value: 1 } },
+  const T = { value: 0 }, ghostM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: T, uGlow: U.uGlow, uFull: { value: 0 }, uShow: { value: 1 }, uOwn: { value: 0.45 } },
     vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; varying float vY; void main(){ vC = color; vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -m.xyz; vY = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * m; }',
-    fragmentShader: `varying vec3 vC, vN, vV; varying float vY; uniform float uT, uFull, uShow; void main(){ float rim = 1.0 - abs(dot(normalize(vN), normalize(vV))), ln = 0.75 + 0.25 * sin(vY * 420.0 - uT * 5.0); vec3 c = mix(vec3(0.25, 0.9, 1.0), vec3(1.0, 0.8, 0.4), uFull); gl_FragColor = vec4(mix(c, vC * 1.6 + c * 0.25, 0.45) * (0.5 + rim), (0.3 + 0.6 * rim) * ln * uShow * (1.0 + 0.4 * uFull));
+    fragmentShader: `varying vec3 vC, vN, vV; varying float vY; uniform float uT, uFull, uShow, uOwn; void main(){ float rim = 1.0 - abs(dot(normalize(vN), normalize(vV))), ln = 0.75 + 0.25 * sin(vY * 420.0 - uT * 5.0); vec3 c = mix(vec3(0.25, 0.9, 1.0), vec3(1.0, 0.8, 0.4), uFull); gl_FragColor = vec4(mix(c, vC * 1.6 + c * 0.25, uOwn) * (0.5 + rim), (0.3 + 0.6 * max(rim, uOwn - 0.45)) * ln * uShow * (1.0 + 0.4 * uFull));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -111,7 +111,7 @@ export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buz
       a.copy(h.tip); g.worldToLocal(a); a.y -= y; const r = Math.hypot(a.x, a.z), q = Math.atan2(a.x, a.z); // the ring turns under his finger
       if (up && Math.abs(a.y) < 0.055 && r > 0.115 && r < 0.225) { if (hold[h.i] != null) { let d = q - hold[h.i]; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 0.6) { turn += d; clicks += d; } } hold[h.i] = q; } else hold[h.i] = null;
       while (Math.abs(clicks) > STEP) { const s = Math.sign(clicks); clicks -= s * STEP; choose(s); buzz(h, 0.5, 25); }
-      const inGhost = up && Math.hypot(a.x, a.y - 0.17, a.z) < 0.065; if (inGhost && !h.inGhost) { buzz(h, 0.4, 30); touchGhost(); } h.inGhost = inGhost;
+      const inGhost = up && Math.hypot(a.x, a.y - 0.17, a.z) < (pick().slot === 'bed' ? 0.1 : 0.065); if (inGhost && !h.inGhost) { buzz(h, 0.4, 30); touchGhost(); } h.inGhost = inGhost;
     }
     if (soon && facing.near >= 0.9) { soon = false; pay(); } else if (soon && facing.near < 0.05) soon = false;
     if (due && (dueT -= dt) <= 0) { dueT = 0.14; const o = coin(null); if (o) { due--; o.fly = 1; o.from = o.pos.clone(); o.state = 'fly'; } else due = 0; }
@@ -122,7 +122,7 @@ export function createMaker({ scene, things, U, own, wear, snd, motes, hint, buz
       else if (o.state === 'free' && o.t > 1.2) { o.state = 'home'; o.t = 0; } else if (o.state === 'back') { things.remove(o); coins.splice(coins.indexOf(o), 1); own.putBack(); things.setCount(things.count); }
     }
     ring.rotation.y += (turn - ring.rotation.y) * Math.min(1, dt * 18); flash = Math.max(0, flash - dt * 2.5); spin += dt * (0.5 + flash * 5); ghost.rotation.set(0.12, spin, 0);
-    const has = mine(); ghostM.uniforms.uFull.value += ((enough() ? 1 : 0) - ghostM.uniforms.uFull.value) * Math.min(1, dt * 6); ghostM.uniforms.uShow.value = wake.value * (has ? 0.45 : 1) * (1 + facing.k * 0.9); ghost.visible = up && facing.arms > 0.5 && !wear.list.some(o => o.it === pick() && o.state !== 'worn'); const s = pick().slot; ghost.scale.setScalar((MINI[s] || 0.052) * (1 + facing.big) * (1.15 + (enough() ? 0.1 * Math.sin(T.value * 4) : 0))); ghost.position.y = 0.17 + facing.big * 0.05 - (s === 'hat' ? 0.03 : 0); draw();
+    const has = mine(); ghostM.uniforms.uFull.value += ((enough() ? 1 : 0) - ghostM.uniforms.uFull.value) * Math.min(1, dt * 6); ghostM.uniforms.uShow.value = wake.value * (has ? 0.45 : 1) * (1 + facing.k * 0.9); ghost.visible = up && facing.arms > 0.5 && !wear.list.some(o => o.it === pick() && o.state !== 'worn'); const s = pick().slot; const bed = s === 'bed'; ghostM.side = bed ? THREE.DoubleSide : THREE.FrontSide; ghostM.uniforms.uOwn.value = bed ? 0.9 : 0.45; ghost.rotation.x = bed ? 0.7 : 0.12; /* a cover is flat: bigger, tipped toward him so its top shows, and drawn from both sides because cloth faces down, more in its own colors so the stars show */ ghost.scale.setScalar((MINI[s] || (bed ? COVER : 0.052)) * (1 + facing.big * (bed ? 0.3 : 1)) * (1.15 + (enough() ? 0.1 * Math.sin(T.value * 4) : 0))); ghost.position.y = 0.17 + facing.big * 0.05 - (s === 'hat' ? 0.03 : bed ? -0.02 : 0); draw();
   }
   // ---- on a screen
   const S = new THREE.Sphere(), spots = () => [['bowl', bowl, 0.1], ['jar', things.jarAt(V()), 0.12], ...(own.awake() ? [...(wear.list.some(o => o.it === pick() && o.state !== 'worn') ? [] : [['ghost', V(0, y + 0.17, 0).applyMatrix4(g.matrixWorld), 0.08]]), ['left', V(-0.15, y - 0.02, 0.07).applyMatrix4(g.matrixWorld), 0.07], ['right', V(0.15, y - 0.02, 0.07).applyMatrix4(g.matrixWorld), 0.07]] : []), ...wear.list.filter(o => o.state === 'worn' && o.slot === shelf).map(o => [o, pegs[o.it.id].p(), 0.06])];

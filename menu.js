@@ -10,6 +10,7 @@ export const growHTML = (g) => (g ? `<span class="segs" role="img" aria-label="$
 export const lightsHTML = (l) => (l ? `<span class="lights" role="img" aria-label="${l.n} of ${l.of} lights" style="color:${l.color}">${Array.from({ length: l.of }, (_, i) => `<i data-icon="light"${i < l.n ? ' class="on"' : ''}></i>`).join('')}</span>` : '');
 // what he is doing right now, as a small block of its own: { label, text, n, of } from help.js, or null
 const pips = (n, of) => (of > 1 ? `<span class="pips" role="img" aria-label="${n} of ${of}">${Array.from({ length: of }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>` : '');
+const bar = (k) => `<span class="bar" role="img" aria-label="${Math.round(k * 100)}%"><i style="width:${k * 100}%"></i></span>`; // how much of today's petting is done
 export const liveHTML = (l) => (l ? `<span class="tag"${l.icon ? ` data-icon="${l.icon}"` : ''}>${l.label}</span>${l.count ? `<span class="count">${l.n} Of ${l.of} ${l.count}${pips(l.n, l.of)}</span>` : pips(l.n, l.of)}<b>${l.text}</b>` : '');
 
 export function createMenu({ cards, onSound, onLeave, snd }) {
@@ -25,7 +26,7 @@ export function createMenu({ cards, onSound, onLeave, snd }) {
     if (page === 'help') { const k = list[i], img = $('img'); img.src = picture(k.id).src; $('em').textContent = k.tag; $('em').className = k.done ? 'done' : ''; $('h2').textContent = k.title; $('.help p').textContent = k.text; $('.help .live').innerHTML = liveHTML(k.live); $('.help').classList.toggle('now', !!k.live); $('.dots').innerHTML = list.length > 1 ? list.map((_, n) => `<i${n === i ? ' class="on"' : ''}></i>`).join('') : ''; for (const d of ['prev', 'next']) $(`[data-do=${d}]`).hidden = list.length < 2; }
     else if (S) {
       $('.who b').textContent = S.name; $('.who .fed').innerHTML = lightsHTML(S.lights); $('.who .gem').hidden = S.crystals === undefined; $('.who .gem span').textContent = S.crystals; $('.day').textContent = S.day; $('.grow').innerHTML = growHTML(S.grow); $('.home .live').innerHTML = liveHTML(S.live); $('[data-do=sound]').textContent = S.muted ? 'Sound Off' : 'Sound On'; $('[data-do=sound]').className = S.muted ? 'off' : ''; $('[data-do=sound]').dataset.icon = S.muted ? 'mute' : 'sound';
-      $('ul').innerHTML = S.tasks.map(([s, done, n, of]) => `<li${done ? ' class="done"' : ''}>${s}${done ? '' : pips(n, of)}</li>`).join('');
+      $('ul').innerHTML = S.tasks.map(([s, done, n, of]) => `<li${done ? ' class="done"' : ''}>${s}${done ? '' : of ? pips(n, of) : bar(n)}</li>`).join('');
     }
   }
   const turn = (d) => { i = (i + d + list.length) % list.length; show(); };
