@@ -12,6 +12,7 @@
 //   rig.add                       small touches on top of the pose: { fins: 0.1 } (manners.js owns it)
 //   rig.skin  rig.tongue         the body's mesh, and the tongue on its jaw bone (meal.js moves it)
 //   rig.press = true              crouch, ready to spring;  rig.bump(v) pushes the body down (v < 0) and lets it bounce back
+//   rig.tumble = angle            rolled over sideways on the floor, 2 pi is all the way round (tricks.js)
 //   rig.place(bone, x, y, z, out) a spot fixed to a bone, for want.paw = { n: 'FL', p }: a paw held there instead of on the floor (and e, if set: which way its elbow points)
 import * as THREE from 'three';
 import { createSwim } from './swim.js';
@@ -21,11 +22,12 @@ import { eyeMaterial, lidMaterial, skinMaterial } from './skin.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 const LEGS = [['FL', 1, 1], ['FR', -1, 1], ['HL', 1, -1], ['HR', -1, -1]];
 const SNUG = { hips: 0.6, body: 0.68, neck: 1.25, tail: 0.66, lift: 0.12 }; // curled up like a sleeping fox, nose to tail: how far each part bends round
-export const WANT = { drop: 0, pitch: 0, roll: 0, sit: 0, lie: 0, neck: 0, headRoll: 0, look: null, reach: null, mouth: 0, lids: 0.75, smile: 0, pupil: 0.55, fins: 0.2, wag: 0.25, wagSpeed: 5, tail: 0.15, breath: 1, curl: 0, snug: 0, grin: 0, arch: 0, kick: 0, wink: 0, flickL: 0, flickR: 0, hold: 0, out: 0, tap: 0, wring: 0, show: 0, whip: 0, paw: null };
-const EASE = { drop: 12, pitch: 11, roll: 12, sit: 9, lie: 7, curl: 8, snug: 5, tail: 9, neck: 11, arch: 12, kick: 14, headRoll: 12, fins: 16, pupil: 12, wag: 9, wagSpeed: 9, smile: 14, grin: 14, wink: 18, lids: 18, breath: 8, tap: 12, wring: 16, mouth: 28, show: 6, whip: 24 }; // how briskly each wish is met
+export const WANT = { drop: 0, pitch: 0, roll: 0, sit: 0, lie: 0, neck: 0, headRoll: 0, look: null, reach: null, mouth: 0, lids: 0.75, smile: 0, pupil: 0.55, fins: 0.2, wag: 0.25, wagSpeed: 5, tail: 0.15, breath: 1, curl: 0, snug: 0, grin: 0, arch: 0, kick: 0, wink: 0, flickL: 0, flickR: 0, hold: 0, out: 0, tap: 0, wring: 0, show: 0, whip: 0, sway: 0, paw: null };
+const EASE = { drop: 12, pitch: 11, roll: 12, sit: 9, lie: 7, curl: 8, snug: 5, tail: 9, neck: 11, arch: 12, kick: 14, headRoll: 12, fins: 16, pupil: 12, wag: 9, wagSpeed: 9, smile: 14, grin: 14, wink: 18, lids: 18, breath: 8, tap: 12, wring: 16, mouth: 28, show: 6, whip: 24, sway: 14 }; // how briskly each wish is met
 const SHOW = { round: [[1.15, 0.8], [1.55, 1.5], [1.6, 2.1], [1.7, 2.5], [1.8, 2.6]], up: [[0.05, -0.5], [0.05, -0.2], [0.15, 0], [0.35, 0.2], [0.75, 0.75]] }; // the tail when it shows its crystal: how far each part swings round to the front, and how far it turns up (as a baby, full grown)
 const TROT = [0, 0.5, 0.52, 0.02], GALLOP = [0, 0.14, 0.5, 0.64];
 
+const ROLL = { mid: 0.3, lift: (v) => 0.32 * Math.sin(v / 2) ** 2 }; // rolling over: the height it turns about, and how much higher that is on its back (body units)
 const CLEAR = 0.1; // how much room the corners of the mouth leave under the eyes (in skull widths)
 
 export function createRig({ scene, U }) {
@@ -81,7 +83,7 @@ export function createRig({ scene, U }) {
     const spring = (x, v, to, w) => { const o = x - to, m = (v + w * o) * dt, e = Math.exp(-w * dt); out[0] = to + (o + m) * e; out[1] = (v - w * m) * e; return out; }; // sets off gently, arrives gently, never overshoots
     for (const k in EASE) { spring(now[k], speedOf[k] || 0, want[k] + (add[k] || 0), EASE[k]); now[k] = out[0]; speedOf[k] = out[1]; } ease('hold', 22); ease('out', 22); ease('flickL', 30); ease('flickR', 30);
     spring(crouch, crouchV, rig.press ? 0.17 : 0, 24); [crouch, crouchV] = out; sinkV += (-sink * 230 - sinkV * 17) * dt; sink = clamp(sink + sinkV * dt, -0.2, 0.08);
-    group.position.copy(rig.pos); group.quaternion.copy(ry(q1, rig.yaw)); group.scale.setScalar(s); group.updateMatrixWorld(); inv.copy(group.matrixWorld).invert();
+    group.position.copy(rig.pos); group.quaternion.copy(ry(q1, rig.yaw)); group.scale.setScalar(s); if (rig.tumble) { group.quaternion.multiply(rz(q2, rig.tumble)); a.set(0, ROLL.mid * s, 0); group.position.add(a).sub(a.applyQuaternion(group.quaternion)); group.position.y += ROLL.lift(rig.tumble) * s; } group.updateMatrixWorld(); inv.copy(group.matrixWorld).invert();
     U.uScale.value = s; U.uTime.value = time;
     const turn = THREE.MathUtils.euclideanModulo(rig.yaw - lastYaw + Math.PI, Math.PI * 2) - Math.PI; lastYaw = rig.yaw; const rate = turning += (clamp(turn / Math.max(dt, 1e-3), -6, 6) - turning) * Math.min(1, dt * 12);
     const speed = Math.hypot(vel.x, vel.z) / s, go = speed + Math.abs(rate) * 0.25 + now.tap * 1.6; moving += ((go > 0.12 && !rig.air ? 1 : 0) - moving) * Math.min(1, dt * 8);
@@ -121,7 +123,7 @@ export function createRig({ scene, U }) {
     // tail: a swing that travels down it
     wagT += dt * now.wagSpeed; tailV += ((-rate * 0.12 - tailA) * 40 - tailV * 6) * dt; tailA += tailV * dt; let prev = 'hips';
     for (let i = 1; i <= 5; i++) { const n = `tail${i}`, w = Math.sin(wagT - i * 0.65) * now.wag * (0.16 + i * 0.05) + tailA * 0.3 + now.curl * 0.55 - now.snug * SNUG.tail + W(2 + i * 0.5) * 0.14 + swim.tail(i); joint(n, prev, q1.copy(q[I[prev]]).multiply(ry(q2, w)).multiply(rx(new THREE.Quaternion(), (i === 1 ? now.sit * 0.75 + now.tail * 0.3 - now.pitch * 0.4 - now.lie * 0.1 : now.tail * 0.32 * (i > 2 ? 1 : 0.4) - now.lie * 0.16 + now.snug * SNUG.lift + sink * 1.6) + Math.sin(time * 1.3 - i) * 0.02))); prev = n;
-      if (now.show > 0.001) q[I[n]].slerp(ry(q1, -THREE.MathUtils.lerp(...SHOW.round[i - 1], A.a) - Math.sin(time * 1.7 - i * 0.5) * 0.05).multiply(rx(q2, THREE.MathUtils.lerp(...SHOW.up[i - 1], A.a) + now.whip * i * 0.12)), Math.min(1, now.show)); } // held round to the front beside it, whatever the rest of it does
+      if (now.show > 0.001) q[I[n]].slerp(ry(q1, -THREE.MathUtils.lerp(...SHOW.round[i - 1], A.a) - Math.sin(time * 1.7 - i * 0.5) * 0.05 + now.sway * i * 0.12).multiply(rx(q2, THREE.MathUtils.lerp(...SHOW.up[i - 1], A.a) + now.whip * i * 0.12)), Math.min(1, now.show)); } // held round to the front beside it, whatever the rest of it does
     // ---- legs. Each foot stays where it was put down until it's its turn to step
     let busy = feet.filter(o => o.swing && go <= 0.12).length;
     feet.forEach((o, k) => {
@@ -165,6 +167,6 @@ export function createRig({ scene, U }) {
   const lids0 = new THREE.Color();
   const rig = { group, tintLids(c) { lids0.set(0x2297a3).lerp(new THREE.Color(0x1a4d80), A.a); lidMat.color.copy(c || lids0); underMat.color.copy(lidMat.color); }, pos: V(), yaw: 0, size: 0.3, vel, vy: 0, air: false, swim: false, clear: 0, want, now, mouth, grip, head, balls, bones, I, wear, update, onStep: null, short: 0, get anatomy() { return A; }, get headBone() { return bones[I.head]; }, get skin() { return mesh; }, get tongue() { return tongue; },
     pose(o) { Object.assign(want, { ...WANT, look: want.look, reach: null }, o); }, snap() { for (const f of feet) { f.fresh = true; f.held = f.heldV = 0; } lastYaw = rig.yaw; Object.assign(now, want); for (const k in speedOf) speedOf[k] = 0; sink = sinkV = crouch = crouchV = surge = pace = bank = 0; },
-    add, press: false, bump(v) { sinkV += v; }, place(n, x, y, z, o) { return o.set(x, y, z).applyQuaternion(q[I[n]]).add(p[I[n]]); } };
+    add, tumble: 0, press: false, bump(v) { sinkV += v; }, place(n, x, y, z, o) { return o.set(x, y, z).applyQuaternion(q[I[n]]).add(p[I[n]]); } };
   return rig;
 }

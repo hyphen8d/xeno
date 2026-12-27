@@ -35,16 +35,25 @@ export const JOBS = [  // one at a time; own.job is the one he is on. how: what 
   { id: 'loom', name: 'Pet Xeno', need: 4, how: 'Keep Petting Until Xeno Glows All Over.', count: 'Glows', toy: 'ribbon' },
   { id: 'corners', name: 'Grow Crystals', need: 2, how: 'Feed And Play Until Its Tail Grows A Crystal.', count: 'Crystals', toy: 'wand' },
 ];
+// Tricks (tricks.js) open with the Tug Ribbon, and teaching the first one is a Mission of its own, TEACH: it comes in before the third of JOBS or, for someone who was already
+// past that, next. It isn't in JOBS because own.job is a place in that list: this way older saves keep theirs, and how far they were with that Mission
+export const TRICKS = [ // in the order Xeno learns them. shape: what he draws (tricks.js)
+  { id: 'spin', name: 'Spin', shape: 'circle', icon: 'circle' }, { id: 'jump', name: 'Jump', shape: 'up', icon: 'up' },
+  { id: 'lie', name: 'Lie Down', shape: 'down', icon: 'down' }, { id: 'roll', name: 'Roll Over', shape: 'side', icon: 'side' },
+];
+export const TRIES = 3, ROUND = 3; // good tries until it knows one;  good ones that count like a fetch
+export const TEACH = { id: 'tricks', name: 'Teach Xeno A Trick', need: TRIES, how: 'Open Tricks, Then Draw What Xeno Draws.', count: 'Good Tries' }, AFTER = JOBS.findIndex(j => j.toy === 'ribbon') + 1;
 export const TOYS = { disc: 'Glide Disc', ribbon: 'Tug Ribbon', wand: 'Light Wand' };
 const blank = () => ({ spent: 0, bank: 0, items: [], worn: { hat: null, neck: null, skin: null }, free: 0, job: 0, jobN: 0, toys: [], wish: null, wishes: 0 });
 
-export function createOwn({ save, crystals, use = 'saved' }) { // use: 'saved', 'blank' (a test creature) or 'demo' (?maker=1)
+export function createOwn({ save, crystals, tries = () => 0, use = 'saved' }) { // tries(): how often Xeno did its first trick well
+  // use: 'saved', 'blank' (a test creature) or 'demo' (?maker=1)
   const old = use === 'saved' ? save.json('own', null) || {} : {}, s = { ...blank(), ...old, worn: { ...blank().worn, ...old.worn } };
   if (use === 'demo') Object.assign(s, { job: 1, free: 1, toys: Object.keys(TOYS) });
   let out = 0; // crystals in his hand or on their way to the Maker
   const keep = () => save.set('own', s);
   return {
-    s, keep, awake: () => s.job > 0, job: () => JOBS[s.job] || null, has: (id) => s.items.includes(id), hasToy: (id) => s.toys.includes(id),
+    s, keep, awake: () => s.job > 0, job: () => (s.job >= AFTER && tries() < TRIES ? TEACH : JOBS[s.job] || null), get jobN() { return this.job() === TEACH ? tries() : s.jobN; }, has: (id) => s.items.includes(id), hasToy: (id) => s.toys.includes(id),
     left: () => Math.max(0, crystals() - s.spent - out),
     price: (it) => (it.slot === 'hat' && s.free > 0 ? 0 : it.price),
     take() { if (crystals() - s.spent - out <= 0) return false; out++; return true; }, putBack() { out = Math.max(0, out - 1); },
@@ -52,6 +61,6 @@ export function createOwn({ save, crystals, use = 'saved' }) { // use: 'saved', 
     make(it) { const p = this.price(it); if (this.has(it.id) || s.bank < p) return false; if (!p && it.slot === 'hat') s.free--; s.bank -= p; s.items.push(it.id); keep(); return true; },
     wear(slot, id) { s.worn[slot] = id; keep(); },
     // one step of the job he is on; returns the job when that finished it
-    step(id) { const j = JOBS[s.job]; if (!j || j.id !== id) return null; s.jobN++; if (s.jobN < j.need) { keep(); return null; } s.job++; s.jobN = 0; if (j.toy && !s.toys.includes(j.toy)) s.toys.push(j.toy); if (j.id === 'maker') { s.free = 1; s.bank = Math.max(0, s.bank - WAKE); } keep(); return j; },
+    step(id) { const j = JOBS[s.job]; if (!j || j.id !== id || this.job() !== j) return null; s.jobN++; if (s.jobN < j.need) { keep(); return null; } s.job++; s.jobN = 0; if (j.toy && !s.toys.includes(j.toy)) s.toys.push(j.toy); if (j.id === 'maker') { s.free = 1; s.bank = Math.max(0, s.bank - WAKE); } keep(); return j; },
   };
 }

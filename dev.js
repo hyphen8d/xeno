@@ -11,7 +11,7 @@ import { DAYS, FETCHES, careFor, counted, dayNumber, least } from './care.js';
 import { FOOD } from './things.js';
 import { RED } from './heart.js';
 import { STAGES, fresh } from './mind.js';
-import { CATALOG, GOODS, JOBS, TOYS as NAMES, createOwn } from './own.js';
+import { CATALOG, GOODS, JOBS, TOYS as NAMES, createOwn, TRICKS, TRIES } from './own.js';
 import { Real, Save } from './save.js'; // Save is dev mode's own here
 import { SKINS } from './skin.js';
 
@@ -58,7 +58,7 @@ export function createDev({ scene, hands, things, wear, own, data, rig, U, hint,
     { name: 'Size', info: () => (born() ? `Now: ${name(data)}` : 'Now: Egg'), buttons: () => [['Egg', () => size(0), !born()], ...STAGES.map((s, i) => [s.name, () => size(i + 1), born() && data.stage === i + 1]), ['Start Over', () => { Save.set('hints', {}); hint.forget(true); load({}); say('A new egg, nothing collected, all tips back.'); }]] },
     { name: 'Days', info: () => (born() ? `Day ${dayNumber(data)} together, today ${counted(data) ? 'counted' : 'not counted yet'}.` : 'Hatch the egg first.'), buttons: () => (!born() ? [] : [['1 Day Less', () => days(-1)], ['1 Day More', () => days(1)], ['Finish Today', finish, counted(data)], ['Next Day', () => visit(1)], ['Back After 3 Days', () => visit(3)]]) },
     { name: 'Crystals', info: () => `${own.left()} crystals to spend, ${data.light ? `${data.light.food} light in its body` : 'no light in its body'}.`, buttons: () => [['Add 1', () => crystals(1)], ['Add 10', () => crystals(10)], ['Spend All', () => crystals(0)], ...(born() ? [['Dig Now', () => mind.show('dig')], ['New Heart', () => { data.roseOn = ''; save(); say(`Its favorite spot today: ${data.fav}.`); }]] : []), ...(born() ? [...Object.keys(FOOD).filter(f => things.items.some(o => o.food === f)).map(f => [`${f[0].toUpperCase()}${f.slice(1)} Light`, () => light(f), data.light?.food === f]), ['No Light', () => light(null), !data.light]] : [])] },
-    { name: 'Things', info: () => made(CATALOG), buttons: () => [...CATALOG.map(it => [it.name, () => toggle(it), own.has(it.id)]), ...TOYS.map(t => [t.name, () => toy(t.id), own.hasToy(t.id)]), ['Maker Awake', () => maker(!own.awake()), own.awake()], ['Everything', () => all(true)], ['Nothing', () => all(false)]] },
+    { name: 'Things', info: () => made(CATALOG), buttons: () => [...CATALOG.map(it => [it.name, () => toggle(it), own.has(it.id)]), ...TOYS.map(t => [t.name, () => toy(t.id), own.hasToy(t.id)]), ...TRICKS.map(x => [`Knows ${x.name}`, () => { const n = data.tricks?.[x.id] || 0; data.tricks = { ...data.tricks, [x.id]: n < TRIES ? TRIES : 0 }; save(); }, (data.tricks?.[x.id] || 0) >= TRIES]), ['Maker Awake', () => maker(!own.awake()), own.awake()], ['Everything', () => all(true)], ['Nothing', () => all(false)]] },
     { name: 'Bunk', info: () => made(GOODS), buttons: () => GOODS.map(it => [it.name, () => toggle(it), own.has(it.id)]) },
     { name: 'Real Save', info: () => { const p = Real.pet(), k = Real.kept(); return `${p ? `Real Xeno on this device: ${name(p)}.` : 'No real Xeno on this device.'}${k ? ` Kept copy: ${name(k)}.` : ''}`; }, buttons: () => [
       ...(Real.pet() ? [['Copy It Into Dev Mode', () => { if (Real.copy()) { load(Save.json('pet', {}), Save.json('own', {})); say('Playing on a copy. The real one is untouched.'); } }],
