@@ -2,14 +2,16 @@
 // over the plant, the toys and the Maker or take him to his bunk, so he never has to aim, Help and Sound.
 // On a screen menu.js shows the same things.
 //   const panel = createPanel({ scene, snd, buzz, onSound, onCall, cards })     onCall('feed' | 'play' | 'make' | 'bunk'), cards() = the Help cards for right now
+//   It stands at the front left, where he sees it while he looks at Xeno, and slides back beside him while the plant is there: panel.aside(0..1)
 //   panel.setEye(y)   panel.show(on)   panel.set(info)   panel.open('home' | 'help')   panel.at(button id, out)   panel.update(dt, hands)
 import * as THREE from 'three';
 import { COLORS as C, LIVE, bar, button, createBoard, gem, grow, lights, live, pips, text, wrap } from './ui.js';
 import { picture } from './help.js';
 
+const FRONT = new THREE.Vector3(-0.5, 0, -0.3), ASIDE = new THREE.Vector3(-0.58, 0, 0.13); // where it stands, and where it makes room for the plant
 const CALLS = [['feed', 'Feed'], ['play', 'Play'], ['make', 'Make'], ['bunk', 'Bunk']];
 export function createPanel({ scene, snd, buzz, onSound, onCall, cards }) {
-  const board = createBoard({ scene, snd, buzz, spot: new THREE.Vector3(-0.58, 0, 0.13), w: 0.3, h: 0.38, drop: 0.37 }); let was = '', S = null, page = 'home', list = [], i = 0;
+  const board = createBoard({ scene, snd, buzz, spot: FRONT, w: 0.3, h: 0.38, drop: 0.37 }); let was = '', S = null, page = 'home', list = [], i = 0, eye = 1.32, gone = 0;
   const home = (c, W, H, near) => {
     text(c, S.name, 48, 112, 92, C.teal, 'left', S.lights ? 400 : 540); text(c, S.day, 48, 176, 48, C.gold); if (S.crystals !== undefined) { text(c, String(S.crystals), W - 48, 104, 64, '#bff6ff', 'right'); gem(c, W - 78 - c.measureText(String(S.crystals)).width, 82, 58); if (S.lights) lights(c, S.lights, W - 138 - c.measureText(String(S.crystals)).width, 80, 58); }
     grow(c, S.grow, 48, 204, W - 96);
@@ -29,5 +31,6 @@ export function createPanel({ scene, snd, buzz, onSound, onCall, cards }) {
   };
   function draw() { if (S) board.draw(page === 'help' ? help : home); }
   function open(p, card) { page = p; if (p === 'help') { list = cards(); i = Math.max(0, list.findIndex(k => k.id === card)); list.forEach(k => picture(k.id)); } draw(); }
-  return { group: board.group, setEye: board.setEye, at: board.at, update: board.update, open, get page() { return page; }, get card() { return page === 'help' ? list[i].id : null; }, show(on) { board.show(on); if (on) open('home'); }, set(o) { const k = JSON.stringify(o); if (k === was) return; was = k; S = o; if (page === 'home') draw(); } };
+  return { group: board.group, setEye(y) { eye = y; board.setEye(y); }, aside(k) { k = Math.min(1, k * 1.5); if (k === gone) return; gone = k; board.group.position.lerpVectors(FRONT, ASIDE, k); board.setEye(eye); }, // gone before the plant arrives
+    at: board.at, update: board.update, open, get page() { return page; }, get card() { return page === 'help' ? list[i].id : null; }, show(on) { board.show(on); if (on) open('home'); }, set(o) { const k = JSON.stringify(o); if (k === was) return; was = k; S = o; if (page === 'home') draw(); } };
 }
