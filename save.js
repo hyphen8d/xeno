@@ -16,7 +16,7 @@ export const KEYS = {
   pet: 'xeno:pet',     // { born: ms, stage: 1-4, together: days that counted (care.js), counted: 'YYYY-MM-DD' the last one, light: { food, left: 0-1 } | null, bud: 0-2 fetches of light in the crystal on its tail, budOf: its food, foundOn: 'YYYY-MM-DD', roseOn: same, for the heart crystal (heart.js), digOn + digs: that day's finds (dig.js), crystals, jar: 'ybh...' what each one that is left looks like (jar.js), meals: ['gold' | 'blue' | 'pink', ...] last 10, fav: zone, favFound, fetches, day: 'YYYY-MM-DD', days, dayPet, dayFetch, seen: ms }. points, belly and bellyAt are left over from schema 1
   hints: 'xeno:hints', // { name: true } hints he has already followed, so they don't come back, and names he was told (words.js): 'word-crystal'
   sound: 'xeno:sound', // { muted } settings
-  own: 'xeno:own',     // { spent, bank, items: [ids in own.js CATALOG], worn: { hat, neck, skin }, free, job, jobN, toys: ['disc'], wish: { id, n, done: 'YYYY-MM-DD' } | null, wishes }. Crystals left = pet.crystals - spent. items also holds the things for his bunk (GOODS)
+  own: 'xeno:own',     // { spent, bank, items: [ids in own.js CATALOG], worn: { hat, neck, skin }, free, job, jobN, toys: ['disc'], wish: { id, n, done: 'YYYY-MM-DD' } | null, wishes, swapped: true if schema 5 traded old gear in }. Crystals left = pet.crystals - spent. items also holds the things for his bunk (GOODS)
   bunk: 'xeno:bunk',   // { in: { bed, lamp, shelf, hook, frame: id of the thing out in that place }, lit: is the lamp on, pic: the picture of Xeno in the frame, a small JPEG as a data URL | null } (bunk.js)
 };
 const REAL = { ...KEYS }; // his own save, also in dev mode
@@ -24,7 +24,7 @@ export const TEST_FLAGS = ['stage', 'egg', 'fast', 'away', 'days', 'maker'];
 const Q = new URLSearchParams(location.search);
 export const testing = TEST_FLAGS.some(f => Q.has(f));
 export const DEV = Q.has('dev'); if (DEV) for (const k in KEYS) KEYS[k] = KEYS[k].replace('xeno:', 'xeno-dev:');
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 const SCHEMA_KEY = DEV ? 'xeno-dev:schema' : 'xeno:schema', BACKUP_KEY = DEV ? 'xeno-dev:backup' : 'xeno:backup', MIGRATE = {
   1: () => {}, // the first layout: nothing to convert
   2: () => { // growth by days together instead of points: the creature keeps its stage and its days count on from there
@@ -38,6 +38,11 @@ const SCHEMA_KEY = DEV ? 'xeno-dev:schema' : 'xeno:schema', BACKUP_KEY = DEV ? '
     const o = JSON.parse(ls.getItem(KEYS.own) || 'null'), b = JSON.parse(ls.getItem(KEYS.bunk) || 'null'), paid = { comets: 12, icemoon: 15, emberlamp: 8 };
     if (o?.items?.some(id => paid[id])) ls.setItem(KEYS.own, JSON.stringify({ ...o, items: o.items.filter(id => !paid[id]), spent: Math.max(0, (o.spent || 0) - o.items.reduce((n, id) => n + (paid[id] || 0), 0)) }));
     if (b?.in) { delete b.in.dial; if (b.in.lamp === 'emberlamp') { if (o?.items?.includes('tidelamp')) b.in.lamp = 'tidelamp'; else delete b.in.lamp; } ls.setItem(KEYS.bunk, JSON.stringify(b)); }
+  },
+  5: () => { // the first hats and skins made way for new ones: what he paid for them comes back, and whoever had made the free hat gets the new headband free
+    const o = JSON.parse(ls.getItem(KEYS.own) || 'null'), paid = { goggles: 5, cap: 8, reef: 8, ember: 12 }, old = (o?.items || []).filter(id => paid[id]); if (!old.length) return;
+    const gift = o.free ? null : old.find(id => id === 'cap' || id === 'goggles'), worn = { ...o.worn }; for (const k in worn) if (paid[worn[k]]) worn[k] = null;
+    ls.setItem(KEYS.own, JSON.stringify({ ...o, items: o.items.filter(id => !paid[id]), worn, free: gift ? 1 : o.free, spent: Math.max(0, (o.spent || 0) - old.reduce((n, id) => n + (id === gift ? 0 : paid[id]), 0)), swapped: true }));
   },
 };
 const PARTS = ['pet', 'hints', 'own', 'bunk'], GOOD_KEY = DEV ? 'xeno-dev:good' : 'xeno:good', DAMAGED_KEY = DEV ? 'xeno-dev:damaged' : 'xeno:damaged';

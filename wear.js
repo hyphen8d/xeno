@@ -1,33 +1,44 @@
-// Xeno: hats, collars and skins. Small while he holds them, and they swell to fit as they come close to Xeno, so every one fits at
+// Xeno: headbands, collars and skins. Small while he holds them, and they swell to fit as they come close to Xeno, so every one fits at
 // every size. A skin is a flask: touch Xeno with it and the new skin washes over it from the nose; again takes it off.
 //   const wear = createWear({ scene, things, rig, U, own, snd, motes, buzz, mat })
 //   wear.add(item, from)      a thing he owns: on Xeno, on its peg (peg(id) says where), or popping out of the Maker at 'from'
 //   wear.update(dt)           after rig.update
 //   wear.off(item)            back to its peg;  wear.send(item)  it flies to Xeno and goes on by itself
+//   wear.step(power)          Xeno put a paw down: bells ring
 //   wear.onDress = (item) => {}
-// Hats are modelled around the middle of the skull (1 = skull half width), collars around the neck (1 = neck half width).
+// A model with moving parts is made with live() (lively.js); what a hand does to the skins is in coats.js.
+// Headbands are modelled around the middle of the skull (1 = skull half width), collars around the neck (1 = neck half width).
 import * as THREE from 'three';
 import { at, craft, lathe } from './craft.js';
+import { coatPicture, createCoats } from './coats.js';
+import { KIND } from './finish.js';
+import { createLively, live, liveCraft } from './lively.js';
 import { SKINS } from './skin.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, Y = V(0, 1);
-const BRASS = 0xd9a441, LEATHER = 0x6b3a2a, NAVY = 0x27346e, PLUM = 0x8a2f6b, STAR = 0xffd45e;
+const BRASS = 0xd9a441, GOLD = 0xe8b04a, BERRY = 0xa3283f, SLOT = 0x1a1020, PLUM = 0x8a2f6b, STAR = 0xffd45e;
 const star = (r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 + Math.PI / 2, k = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(q) * k, Math.sin(q) * k); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); };
 
 const MODELS = {
-  goggles() { // pushed up on the forehead
-    const gap = 0.42, parts = [[at(new THREE.TorusGeometry(1, 0.075, 6, 32, Math.PI * 2 - gap * 2).rotateZ(Math.PI / 2 + gap) /* the strap ends inside the cups: whole, it cut through the lenses */, [0, 0.4, -0.02], [Math.PI / 2 - 0.42, 0, 0], [1.0, 1.02, 1.9]), LEATHER]];
+  antenna() { // a band from ear to ear, with two springy antennae that bob and light up (lively.js)
+    const arc = (r, t, wide) => new THREE.TorusGeometry(r, t, t > 0.03 ? 6 : 4, 24, Math.PI * 0.76).rotateZ(Math.PI * 0.12).scale(1, 0.98, wide), Z = 0.1, parts = [[at(arc(1.0, 0.055, 2.3), [0, 0, Z]), PLUM]];
+    for (const z of [-0.115, 0.115]) parts.push([at(arc(1.045, 0.022, 1), [0, 0, Z + z]), BRASS, 0.2]);
     for (const x of [-1, 1]) {
-      const p = [x * 0.34, 0.8, 0.86], r = [-0.62, x * 0.22, 0];
-      parts.push([at(new THREE.TorusGeometry(0.27, 0.07, 7, 20), p, r), BRASS, 0.12], [at(new THREE.CylinderGeometry(0.29, 0.33, 0.16, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.08), p, r), LEATHER], [at(new THREE.SphereGeometry(0.27, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.35), p, r), 0x3fd8e8, 0.45]);
-      parts.push([at(new THREE.SphereGeometry(0.05, 8, 6), [x * 0.68, 0.72, 0.72]), BRASS, 0.2]);
+      const q = 0.37, pivot = V(x * Math.sin(q) * 1.04, Math.cos(q) * 1.02, Z), axis = V(x * 0.36, 1, 0.16).normalize(), turn = new THREE.Quaternion().setFromUnitVectors(Y, axis), up = (g) => g.applyQuaternion(turn).translate(pivot.x, pivot.y, pivot.z), how = { id: x, kind: 'sway', pivot, tip: pivot.clone().addScaledVector(axis, 1.02), w: 19, damp: 0.13, most: 0.6 };
+      const coil = Array.from({ length: 37 }, (_, i) => { const k = i / 36, r = 0.085 - k * 0.03; return V(Math.cos(k * 28.3) * r, 0.06 + k * 0.42, Math.sin(k * 28.3) * r); });
+      parts.push([up(lathe([[0.16, -0.03], [0.15, 0.04], [0.1, 0.08], [0, 0.09]], 14)), BRASS, 0.12], [live(up(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 48, 0.021, 3)), how), BRASS, 0.2], [live(up(new THREE.CylinderGeometry(0.022, 0.034, 0.46, 6, 5).translate(0, 0.7, 0)), how), PLUM], [live(up(lathe([[0.03, 0.86], [0.09, 0.9], [0.105, 0.95]], 12)), how), BRASS, 0.2]);
+      parts.push([live(up(new THREE.SphereGeometry(0.155, 14, 10).translate(0, 1.03, 0)), { ...how, lamp: true }), 0xcf6c14, 0.05], [at(new THREE.SphereGeometry(0.075, 8, 6), [x * Math.sin(1.19) * 1.0, Math.cos(1.19) * 0.98, Z]), BRASS, 0.2]);
     }
-    parts.push([at(new THREE.TorusGeometry(0.1, 0.035, 6, 12, Math.PI), [0, 0.86, 0.9], [-0.5, 0, 0]), BRASS]); return parts;
+    return parts;
   },
-  cap() { // worn a little to one side
-    const T = [0.06, 0.62, 0.21] /* far enough forward to cover the gem on the brow */, tilt = [0.02, 0, -0.1], put = (g) => at(g, T, tilt), peak = new THREE.CircleGeometry(0.62, 26, 0, Math.PI).scale(1, 1.2, 1); peak.rotateX(Math.PI / 2 + 0.1); { const p = peak.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - p.getX(i) ** 2 * 0.2); peak.computeVertexNormals(); }
-    const parts = [[put(lathe([[0.6, 0], [0.62, 0.12], [0.6, 0.26]])), 0x141a3c], [put(lathe([[0.6, 0.26], [0.78, 0.44], [0.8, 0.52], [0.7, 0.58], [0.3, 0.6], [0, 0.6]])), NAVY], [put(new THREE.TorusGeometry(0.61, 0.03, 4, 28).rotateX(Math.PI / 2).translate(0, 0.25, 0)), BRASS, 0.25], [put(new THREE.TorusGeometry(0.795, 0.02, 4, 28).rotateX(Math.PI / 2).translate(0, 0.49, 0)), BRASS, 0.15]];
-    parts.push([put(at(peak, [0, 0.12, 0.28])), 0x141a3c], [put(at(star(0.15, 0.04), [0, 0.32, 0.66], [-0.3, 0, 0])), STAR, 0.7]); for (const x of [-1, 1]) parts.push([put(new THREE.SphereGeometry(0.045, 8, 6).translate(x * 0.55, 0.14, 0.32)), BRASS, 0.3]); return parts;
+  bells() { // one big bell in front and two small ones on each side, each swinging on its own ring
+    const parts = [[new THREE.TorusGeometry(1.06, 0.1, 6, 32).rotateX(Math.PI / 2).scale(1, 1.7, 1), BERRY, 0, KIND.leather]]; for (const y of [-0.15, 0.15]) parts.push([new THREE.TorusGeometry(1.08, 0.03, 5, 32).rotateX(Math.PI / 2).translate(0, y, 0), BRASS, 0.12]);
+    for (const [i, q, r] of [[0, 0, 0.3], [1, 0.72, 0.17], [2, -0.72, 0.17], [3, 1.3, 0.14], [4, -1.3, 0.14]]) {
+      const out = 1.2 + r * 0.25, pivot = V(Math.sin(q) * out, -0.1, Math.cos(q) * out), y = -r * 1.32, put = (g) => live(g.rotateY(q).translate(pivot.x, pivot.y, pivot.z), { id: i, kind: 'swing', pivot, tip: pivot.clone().setY(pivot.y - r * 1.9), w: i ? 21 + i : 15, damp: 0.11, most: r * 1.1 });
+      parts.push([at(new THREE.TorusGeometry(r * 0.32, r * 0.09, i ? 3 : 5, i ? 8 : 12), pivot.toArray(), [0, q, 0]), BRASS, 0.15], [put(new THREE.SphereGeometry(r, i ? 11 : 18, i ? 7 : 12).translate(0, y, 0)), GOLD, 0.1, KIND.brass], [put(new THREE.TorusGeometry(r * 1.0, r * 0.085, i ? 3 : 5, i ? 11 : 24).rotateX(Math.PI / 2).translate(0, y, 0)), BRASS, 0.15]);
+      parts.push([put(new THREE.TorusGeometry(r * 0.985, r * 0.05, 3, i ? 6 : 12, Math.PI * 0.62).rotateZ(Math.PI * 1.19).translate(0, y, 0)), SLOT]); if (!i) for (const x of [-1, 1]) parts.push([put(new THREE.SphereGeometry(r * 0.13, 7, 5).translate(x * r * 0.82, y - r * 0.5, 0)), SLOT]); // the slit it rings through
+    }
+    for (let i = 0; i < 8; i++) { const q = 1.75 + i * 0.397; parts.push([at(new THREE.SphereGeometry(0.055, 6, 4), [Math.sin(q) * 1.16, 0, Math.cos(q) * 1.16]), BRASS, 0.2]); } return parts;
   },
   collar() { // its lights are the colour of Xeno's own
     const parts = [[new THREE.TorusGeometry(1.06, 0.13, 6, 32).rotateX(Math.PI / 2).scale(1, 1.5, 1), 0x2b2458]]; for (const y of [-0.17, 0.17]) parts.push([new THREE.TorusGeometry(1.1, 0.035, 5, 32).rotateX(Math.PI / 2).translate(0, y, 0), BRASS, 0.15]);
@@ -41,19 +52,19 @@ const MODELS = {
     for (const [x, y, z, r] of [[0.31, -0.5, 1.66, 0.12], [0.4, -0.86, 1.8, 0.1], [-0.16, -0.5, 1.75, 0.1]]) parts.push([at(star(r, 0.03), [x, y, z], [-0.45, 0, x]), STAR, 0.6]); for (let i = 0; i < 7; i++) { const q = 0.7 + i * 0.7; parts.push([at(star(0.12, 0.03).translate(0, 0, 1.3), [0, Math.sin(i * 5) * 0.08, 0], [0, q, 0]), STAR, 0.6]); } return parts;
   },
   flask(id) { // a skin, bottled
-    const [dark, mid, light] = SKINS[id].colors;
-    return [[lathe([[0, -0.9], [0.5, -0.86], [0.72, -0.5], [0.74, -0.1], [0.5, 0.35], [0.24, 0.5], [0.22, 0.72]], 16), mid, 0.5], [lathe([[0.75, -0.42], [0.77, -0.3], [0.755, -0.16]], 16), light, 0.7], [lathe([[0.62, -0.72], [0.73, -0.6], [0.75, -0.5]], 16), dark, 0.3], [at(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 18), [0, 0.78, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.26, 0.06, 6, 20).rotateX(Math.PI / 2), [0, 0.52, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.15, 0.04, 5, 14), [0, 0.98, 0], [0, Math.PI / 2, 0]), BRASS, 0.2]];
+    const [dark, mid, light] = SKINS[id].colors, bits = Array.from({ length: 9 }, (_, i) => { const q = i * 2.4, y = -0.72 + i * 0.115, r = [0.6, 0.67, 0.72, 0.745, 0.75, 0.745, 0.71, 0.63, 0.57][i]; return [at(id === 'galaxy' ? new THREE.OctahedronGeometry(0.05 + (i % 3) * 0.02) : new THREE.ConeGeometry(0.06, 0.2 + (i % 3) * 0.07, 5).rotateX(Math.PI / 2), [Math.sin(q) * r, y, Math.cos(q) * r], id === 'galaxy' ? [0, q, 0] : [0, q, 0]), id === 'galaxy' ? 0xfff0c0 : 0xf2fbff, id === 'galaxy' ? 1.3 : 0.5]; }); // stars in it, or ice on it
+    return [...bits, [lathe([[0, -0.9], [0.5, -0.86], [0.72, -0.5], [0.74, -0.1], [0.5, 0.35], [0.24, 0.5], [0.22, 0.72]], 16), mid, 0.5], [lathe([[0.75, -0.42], [0.77, -0.3], [0.755, -0.16]], 16), light, 0.7], [lathe([[0.62, -0.72], [0.73, -0.6], [0.75, -0.5]], 16), dark, 0.3], [at(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 18), [0, 0.78, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.26, 0.06, 6, 20).rotateX(Math.PI / 2), [0, 0.52, 0]), BRASS, 0.2], [at(new THREE.TorusGeometry(0.15, 0.04, 5, 14), [0, 0.98, 0], [0, Math.PI / 2, 0]), BRASS, 0.2]];
   },
 };
-const cache = {}; export const modelOf = (it) => cache[it.id] ||= craft(it.slot === 'skin' ? MODELS.flask(it.id) : MODELS[it.id]());
+const cache = {}; export const modelOf = (it) => cache[it.id] ||= it.slot === 'skin' ? craft(MODELS.flask(it.id)) : liveCraft(MODELS[it.id]());
 // How each one hangs on its hook at the Maker: where its own middle is from the dip of the hook (metres: up, toward him), and how far it tips forward.
-// Goggles by their strap, a cap over the tip, collars and scarves by the ring, a flask by the little ring on its stopper
-export const HANG = { goggles: { up: -0.044, out: 0.026, tilt: 1.05 }, cap: { up: -0.031, out: 0.014, tilt: 0.12 }, collar: { up: -0.046, out: 0, tilt: Math.PI / 2 }, scarf: { up: -0.042, out: 0, tilt: Math.PI / 2 }, flask: { up: -0.052, out: 0, tilt: 0 } };
+// A headband over the tip, collars and scarves by the ring, a flask by the little ring on its stopper
+export const HANG = { antenna: { up: -0.052, out: 0.004, tilt: 0.12 }, bells: { up: -0.046, out: 0, tilt: Math.PI / 2 }, collar: { up: -0.046, out: 0, tilt: Math.PI / 2 }, scarf: { up: -0.042, out: 0, tilt: Math.PI / 2 }, flask: { up: -0.052, out: 0, tilt: 0 } };
 export const hangOf = (it) => HANG[it.id] || HANG.flask;
 export const MINI = { hat: 0.052, neck: 0.045, skin: 0.05 }; // metres per model unit in his hand and on a peg
 
-export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, peg }) {
-  const list = [], a = V(), b = V(), seatP = V(), seatQ = new THREE.Quaternion(), hung = new THREE.Euler(), fits = {}; let body = null, sweep = -9;
+export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, peg, mind }) {
+  const lively = createLively({ snd, joy: () => mind.joy }), coats = createCoats({ U, rig, own, mind, motes }), list = [], a = V(), b = V(), seatP = V(), seatQ = new THREE.Quaternion(), hung = new THREE.Euler(), fits = {}; let body = null, sweep = -9;
   function refit() { // where things sit on this body
     const A = body = rig.anatomy, P = A.P, dir = P.neck2.clone().sub(P.neck1).normalize(), mid = P.neck1.clone().lerp(P.neck2, THREE.MathUtils.lerp(0.1, 0.45, A.a));
     fits.hat = { bone: rig.I.head, p: A.H.clone().sub(P.head), q: new THREE.Quaternion(), k: A.R }; fits.neck = { bone: rig.I.neck1, p: mid.sub(P.neck1), q: new THREE.Quaternion().setFromUnitVectors(Y, dir), k: THREE.MathUtils.lerp(0.245, 0.215, A.a) * Math.max(1, 1.2 - A.a * 0.21) }; /* small ones have thicker necks */ fits.neck.p.addScaledVector(V(0, 0, -1).applyQuaternion(fits.neck.q), fits.neck.k * 0.06); tintLids();
@@ -64,6 +75,7 @@ export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, 
   const tintLids = () => { const s = SKINS[own.s.worn.skin]; rig.tintLids(s ? new THREE.Color(s.colors[1]) : null); };
   function skin(id) { U.uPatA.value = U.uPatB.value; U.uSkinA.value.forEach((c, i) => c.copy(U.uSkinB.value[i])); cols(id, U.uSkinB.value); U.uPatB.value = SKINS[id || 'own'].pattern; sweep = 1.7; U.uSweep.value = sweep; }
   function add(it, from = null) {
+    if (it.slot === 'skin') coatPicture(U);
     const o = things.add({ kind: 'wear', it, slot: it.slot, color: 0xffd37a, r: 0.055, mesh: new THREE.Mesh(modelOf(it), mat), state: 'rest', still: 0 }); o.k = MINI[it.slot]; o.seat = (out) => { out.copy(peg(it.id)); if (o.state === 'rest' && !peg.open(it.id)) out.y = -9; return out; }; /* its shelf is shut: out of sight and out of reach */ o.size = () => o.k; o.born = from ? 0 : 1; list.push(o);
     if (from) { o.pos.copy(from); o.state = 'hover'; o.at = from.clone(); o.t = 4; } else o.pos.copy(peg(it.id)); if (own.s.worn[it.slot] === it.id && it.slot !== 'skin') o.state = 'worn'; return o;
   }
@@ -75,7 +87,8 @@ export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, 
     api.onDress?.(o.it);
   }
   function send(o) { const h = o.hand; if (h) { h.holding = null; o.hand = null; } if (o.state === 'worn' || o.state === 'send') return; o.state = 'send'; o.t = 0; o.from = o.pos.clone(); snd.play('throw', { at: o.pos, power: 0.2 }); }
-  function update(dt) {
+  function update(dt) { dressing(dt); coats.update(dt); for (const o of list) lively.update(o, dt); }
+  function dressing(dt) {
     if (rig.anatomy !== body) refit(); if (sweep > -2) { sweep -= dt * 1.9; U.uSweep.value = sweep; }
     const shown = rig.group.visible;
     for (const o of list) {
@@ -97,5 +110,5 @@ export function createWear({ scene, things, rig, U, own, snd, motes, buzz, mat, 
     }
   }
   cols(own.s.worn.skin, U.uSkinB.value); U.uPatB.value = SKINS[own.s.worn.skin || 'own'].pattern; U.uSweep.value = -9;
-  const api = { list, add, off, send, update, onDress: null }; return api;
+  const api = { list, add, off, send, update, step(power) { for (const o of list) lively.step(o, power); }, onDress: null }; return api;
 }

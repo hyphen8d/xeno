@@ -13,14 +13,15 @@ export const skinUniforms = () => ({
   uSpread: { value: new THREE.Vector4(0, 0, 0, 1) }, // light spreading from its belly: from which z, how far it has come, strength, and how much shorter the way to the nose is than to the tail
   uWarm: { value: new THREE.Vector3(-9, 0, 0) }, // violet light in its marks (warm.js): lit up to this height (y in body units), strength, and the shine when it is full
   uFlash: { value: 0 }, uScale: { value: 1 },
+  uCoat: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uPet: { value: 0 }, uMelt: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0)) }, // Galaxy and Frost (coats.js): their picture, how much it is being petted, and the melted spots (place on the resting body, how far melted)
   uSkinA: { value: [0, 0, 0].map(() => new THREE.Color()) }, uSkinB: { value: [0, 0, 0].map(() => new THREE.Color()) }, uPatA: { value: 0 }, uPatB: { value: 0 }, uSweep: { value: -9 }, // the skin before and after, and how far the change has come (z in body units)
 });
 
 // Skins he can put on it (wear.js): dark, middle and light, and a pattern. Its light keeps its own colour: that shows its power.
 export const SKINS = {
   own: { colors: [0x000000, 0x000000, 0x000000], pattern: 0 },
-  reef: { colors: [0x7a1f33, 0xf0703f, 0xfff0d2], pattern: 1 },
-  ember: { colors: [0x0b0910, 0x2c2230, 0xb08a78], pattern: 2 },
+  galaxy: { colors: [0x0a0620, 0x24165e, 0x7a55c8], pattern: 1 },
+  frost: { colors: [0x1d5c94, 0x5fb0e0, 0xc2e8fa], pattern: 2 },
 };
 
 // Scales: a tiling patch of rounded plates. red, green = slope, blue = height, alpha = a shade for each plate
@@ -48,14 +49,24 @@ export function skinMaterial(U) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vInfo; varying vec3 vSpot; varying vec2 vMark; varying vec3 vRest; varying vec3 vRestN; varying vec3 vWorld; uniform sampler2D uScales; uniform float uHide;
       uniform vec3 uGlow, uWaveColor; uniform float uPower, uTime, uFlash, uScale; uniform vec4 uTouch[2]; uniform vec2 uWave; uniform vec3 uLit, uLitColor, uWarm; uniform vec4 uGulp, uSpread; uniform vec2 uGulpSize;
-      uniform vec3 uSkinA[3], uSkinB[3]; uniform float uPatA, uPatB, uSweep;
-      vec3 dressed(vec3 c, vec3 dk, vec3 md, vec3 lt, float pat, vec3 p) {
+      uniform vec3 uSkinA[3], uSkinB[3]; uniform float uPatA, uPatB, uSweep, uPet; uniform sampler2D uCoat; uniform vec4 uMelt[6]; // shine: light of its own; wet: where ice has just melted
+      vec4 coat(vec3 p, vec3 w) { return texture2D(uCoat, p.zy) * w.x + texture2D(uCoat, p.xz) * w.y + texture2D(uCoat, p.xy) * w.z; }
+      vec3 dressed(vec3 c, vec3 dk, vec3 md, vec3 lt, float pat, vec3 p, vec3 w, out vec3 shine, out float wet) { shine = vec3(0.0); wet = 0.0;
         if (pat < 0.5) return c; float l = dot(c, vec3(0.3, 0.6, 0.1)); vec3 o = mix(mix(dk, md, smoothstep(0.0, 0.14, l)), lt, smoothstep(0.3, 0.62, l));
-        if (pat < 1.5) { float w = sin(p.z * 15.0 + sin(p.y * 7.0) * 0.9), up = 1.0 - smoothstep(0.3, 0.62, l); o = mix(o, lt, smoothstep(0.62, 0.72, w) * up); o = mix(o, dk, smoothstep(0.42, 0.5, w) * (1.0 - smoothstep(0.62, 0.7, w)) * up); }
-        else { vec3 s = p * 9.0 + 0.9 * sin(p.yzx * 6.0); float v = abs(sin(s.x + sin(s.z)) * cos(s.y + s.z * 0.5)); o = mix(vec3(1.0, 0.2, 0.03), o, smoothstep(0.03, 0.09, v)); }
+        if (pat < 1.5) { // galaxy: clouds, and two depths of stars that drift past each other
+          vec3 go = vec3(0.0, 0.004, 0.011) * uTime; vec4 a = coat(p * 0.95 + go, w), b = coat(p * 1.7 + go * 2.2 + 0.37, w); float n = a.b, m = b.b, near = 0.0;
+          for (int i = 0; i < 2; i++) { float d = length(vWorld - uTouch[i].xyz) / (0.3 * max(0.45, uScale)); near = max(near, exp(-d * d) * uTouch[i].w); }
+          float up = uPet * 0.6 + near; vec3 cloud = mix(vec3(0.05, 0.3, 0.62), vec3(0.62, 0.1, 0.55), smoothstep(0.3, 0.7, m)) * smoothstep(0.42, 0.9, n);
+          o = mix(o, o * 0.45 + cloud * 0.5, 0.75); shine = cloud * (0.13 + 0.3 * up);
+          shine += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.86, 0.62), step(0.6, a.a)) * a.g * (0.7 + 0.3 * sin(uTime * 1.5 + a.a * 40.0)) * (0.95 + 1.5 * up) + vec3(0.65, 0.7, 1.0) * b.g * (0.4 + 0.8 * up); }
+        else { // frost: ferns of ice over its own skin, that draw back from a warm hand
+          vec4 a = coat(p * 1.25, w); float melt = 0.0; for (int i = 0; i < 6; i++) melt = max(melt, uMelt[i].w * (1.0 - smoothstep(0.1, 0.3, length(p - uMelt[i].xyz))));
+          float ice = smoothstep(0.0, 0.16, 0.18 + a.r * 0.45 + a.b * 0.35 - melt * 1.2); o = mix(o * (0.72 + 0.4 * a.b), vec3(0.93, 0.98, 1.0), a.r * 0.95); o = mix(c * 0.9, o, ice);
+          wet = smoothstep(0.25, 0.8, melt) * (1.0 - ice); shine = vec3(0.4, 0.75, 1.0) * (1.6 * ice * (1.0 - ice) * step(0.02, melt) + 0.07 * a.r * ice); }
         return o; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float swept = smoothstep(uSweep - 0.03, uSweep + 0.03, vRest.z); if (vInfo.y < 0.5) diffuseColor.rgb = mix(dressed(diffuseColor.rgb, uSkinA[0], uSkinA[1], uSkinA[2], uPatA, vRest), dressed(diffuseColor.rgb, uSkinB[0], uSkinB[1], uSkinB[2], uPatB, vRest), swept);`)
+        float swept = smoothstep(uSweep - 0.03, uSweep + 0.03, vRest.z); vec3 shine = vec3(0.0); float wet = 0.0; vec3 cw = pow(abs(normalize(vRestN)), vec3(4.0)); cw /= cw.x + cw.y + cw.z;
+        if (vInfo.y < 0.5) { vec3 s1, s2; float w1, w2; vec3 c1 = dressed(diffuseColor.rgb, uSkinA[0], uSkinA[1], uSkinA[2], uPatA, vRest, cw, s1, w1), c2 = dressed(diffuseColor.rgb, uSkinB[0], uSkinB[1], uSkinB[2], uPatB, vRest, cw, s2, w2); diffuseColor.rgb = mix(c1, c2, swept); shine = mix(s1, s2, swept); wet = mix(w1, w2, swept); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float hard = step(0.5, vInfo.y) * step(vInfo.y, 2.5); roughnessFactor = mix(roughnessFactor, 0.16, hard); if (vInfo.y > 2.5 && vInfo.y < 3.5) roughnessFactor = 0.25;
         float skinny = 1.0 - step(0.5, vInfo.y);
@@ -70,7 +81,7 @@ export function skinMaterial(U) {
         diffuseColor.rgb *= 1.0 + rough * ((shade - 0.5) * 0.3 + (plate - 0.75) * 0.34);
         diffuseColor.rgb *= 1.0 - 0.35 * skinny * max(1.0 - smoothstep(1.0, 1.7, away), smoothstep(-0.5, 0.0, vMark.x)) * (1.0 - spotK) - 0.45 * lip * lip;
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.62, 0.09, 0.22), vec3(0.09, 0.008, 0.05), clamp(vMark.y - 0.9, 0.0, 1.0)), gum);
-        roughnessFactor = mix(roughnessFactor, 0.55 - 0.16 * plate, rough); roughnessFactor = mix(roughnessFactor, 0.6, gum);`)
+        roughnessFactor = mix(roughnessFactor, 0.55 - 0.16 * plate, rough); roughnessFactor = mix(roughnessFactor, 0.6, gum); roughnessFactor = mix(roughnessFactor, 0.14, wet);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dot(slope, dFdx(vRest)), hy = dot(slope, dFdy(vRest));
           vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2) * 0.0035 * uScale * rough; normal = normalize(abs(det) * normal - gr); }`)
@@ -81,6 +92,7 @@ export function skinMaterial(U) {
           float breathe = 0.82 + 0.18 * sin(uTime * 1.7 + vRest.z * 5.0);
           float lit = max(vInfo.x, spotK * 0.9); float g = lit * uPower * breathe; vec3 e = uGlow * g * 1.25 + mix(uGlow, vec3(1.0), 0.4) * g * g * 0.12;
           e += (uGlow * 0.22 + vec3(0.05, 0.10, 0.2)) * rim * (0.6 + 0.4 * uPower) * (1.0 - gum) * step(vInfo.y, 3.5);
+          e += shine * (1.0 - gum) * (1.0 - spotK) * (1.0 - 0.7 * lip);
           for (int i = 0; i < 2; i++) { float d = length(vWorld - uTouch[i].xyz) / (0.2 * max(0.45, uScale)); float w = exp(-d * d * 1.6) + 0.45 * exp(-pow((d - fract(uTime * 0.9) * 2.4) * 4.0, 2.0)) * (1.0 - fract(uTime * 0.9)); e += uGlow * w * uTouch[i].w * (0.28 + lit); }
           float wv = exp(-pow((vRest.z - uWave.x) * 5.0, 2.0)) * uWave.y; e += uWaveColor * wv * (0.55 + lit);
           vec3 gv = vRest - uGulp.xyz; float ball = min(1.0, exp(-dot(gv, gv) / (uGulpSize.x * uGulpSize.x)) * uGulp.w) * step(vInfo.y, 0.5); // its color takes over from the skin's, or it would look white on a pale belly
