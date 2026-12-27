@@ -10,7 +10,7 @@ import { WISHES } from './quests.js';
 import { WAKE, CATALOG, GOODS } from './own.js';
 
 export const wishLive = (own) => { const w = own.s.wish, k = ON.wish && w && !w.done && WISHES[w.id]; return k ? { card: 'wish', label: 'Its Wish', text: k.text, n: w.n, of: k.need } : null; };
-export const missionLive = (own) => { const j = own.awake() && own.job(); return j ? { card: 'jobs', icon: 'mission', label: 'Your Mission', text: j.how, n: own.s.jobN, of: j.need, count: j.count } : null; };
+export const missionLive = (own) => { const j = own.awake() && own.job(); return j ? { card: 'jobs', icon: 'mission', label: 'Your Mission', text: j.how, n: own.jobN, of: j.need, count: j.count } : null; };
 export const petted = (d) => counted(d) || d.dayPet > 0, petPart = (d, warmth) => (petted(d) ? 1 : Math.min(0.9, Math.floor(warmth * 10) / 10)) /* in tenths, so the panel is redrawn only now and then */, played = (d) => (counted(d) ? FETCHES : Math.min(FETCHES, d.dayFetch));
 // text: [in the headset, on a screen];  live: what he is doing right now;  when: is it possible at all;  now: is it a good next step;  done: finished for today
 export const CARDS = [
@@ -30,6 +30,7 @@ export const CARDS = [
   { id: 'nap', title: 'Nap Time', text: ['Rest your hand on it and stay still.', 'Press and hold on it without moving.'], when: (d) => d.born && trusts(d, 'doze') },
   { id: 'disc', title: 'The Glide Disc', text: ['Throw it flat and it floats a long way.', 'Drag it, then flick up. It floats a long way.'], when: (d, own) => d.born && own.hasToy('disc') },
   { id: 'ribbon', title: 'The Tug Ribbon', text: ['Hold the ring and Xeno grabs the other end. Pull hard when it stops for breath.', 'Drag the ribbon. Xeno grabs on. Pull away fast when it stops for breath.'], when: (d, own) => d.born && own.hasToy('ribbon') },
+  { id: 'tricks', title: 'Teach A Trick', text: ['Press Tricks on the panel, then pinch and draw in the air. Pet Xeno when it tries, and it learns.', 'Tap Tricks, then draw a shape. Pet Xeno when it tries, and it learns.'], when: (d, own) => d.born && own.hasToy('ribbon') },
   { id: 'wand', title: 'The Light Wand', text: ['Hold it and point. Xeno hunts the dot of light. Five catches make a song.', 'Drag the wand around. Xeno hunts the dot of light. Five catches make a song.'], when: (d, own) => d.born && own.hasToy('wand') },
 ];
 export function cardsNow({ data: d, own, screen }) {

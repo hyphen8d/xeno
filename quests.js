@@ -38,6 +38,9 @@ export function createQuests({ own, data, things, hint, snd, motes, rig, today, 
   function work(id) { // one step of the Mission he is on, if this is it
     const j = own.job(), done = own.step(id); if (done) { snd.play('gift'); hint.flash('Mission Complete!', `You Got The ${TOYS[done.toy]}.`, { rank: RANK.mission }); onToy(done.toy); } else if (j?.id === id) { snd.play('glint', { at: rig.head }); motes.puff(rig.head, { n: 24, color: 0xffd37a, speed: 0.8, size: 0.022, spread: 0.1, up: 0.4 }); } // how far he is stands in the menu, and on the Missions card in Help
   }
+  function taught({ mission, done, name }) { // a good try at a trick (tricks.js)
+    if (done) { snd.play('gift'); hint.flash(mission ? 'Mission Complete!' : 'A New Trick!', `Xeno Learned To ${name}.`, { rank: RANK.mission }); }
+  }
   function tell(what, e) {
     if (what === 'visit') { day(); nudge(); return; } const w = now(), id = w && s.wish.id;
     if (what === 'asks') { if (w && clock > quiet) { if (hint.flash('Xeno Has A Wish', w.text)) quiet = clock + 75; } return; }
@@ -49,8 +52,8 @@ export function createQuests({ own, data, things, hint, snd, motes, rig, today, 
     else if (what === 'doze' && id === 'nap') step();
   }
   return {
-    tell, nudge, update(dt) { clock += dt; },
+    tell, nudge, taught, update(dt) { clock += dt; },
     wish() { const w = now(); if (!w) return null; return w.look.map(k => k === 'toy' ? things.orb.pos : things.items.find(o => o.food === k || o.toy === k)?.pos).filter(Boolean); },
-    line() { const w = now(), j = own.job(); if (w) return `Wish: ${w.text}${w.need > 1 ? ` ${s.wish.n}/${w.need}` : ''}`; return j?.how ? `Mission: ${s.jobN} Of ${j.need} ${j.count}` : ''; },
+    line() { const w = now(), j = own.job(); if (w) return `Wish: ${w.text}${w.need > 1 ? ` ${s.wish.n}/${w.need}` : ''}`; return j?.how ? `Mission: ${own.jobN} Of ${j.need} ${j.count}` : ''; },
   };
 }
