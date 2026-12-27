@@ -14,10 +14,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.Mat
 export function createPresent({ things, rig, motes, snd, buzz, viewer, screen, still, goal, hint, front }) {
   const moss = createMoss({ motes, snd, buzz }); moss.onBare = () => hint.done('moss');
   const a = V(), b = V(), c = V(), dir = V(0, 0, -1), side = V(), mine = () => things.items.filter(o => o.kind === 'crystal' && o.state !== 'home'), chime = (o, vol) => snd.play('crystal', { at: o.pos, vol });
-  function spot(o, out) { // in front of him, toward Xeno but always short of its mouth, a little to the left
+  function spot(o, out) { // in front of him, toward Xeno but always short of its mouth, to the left, clear of the message card: that is over a small one's head and under a big one's chin
     const eye = viewer(); if (o.place === undefined) { const used = mine().map(q => q.place); o.place = 0; while (used.includes(o.place)) o.place++; } const i = o.place; front(a).sub(eye).setY(0); if (a.lengthSq() > 0.01) dir.copy(a).normalize(); side.set(dir.z, 0, -dir.x);
-    const gap = b.copy(rig.mouth).sub(eye).setY(0).dot(dir), d = clamp(gap - 0.12, 0.24, screen() ? 0.75 : 0.42) * (1 - 0.09 * (o.near || 0));
-    return out.copy(eye).addScaledVector(dir, d).addScaledVector(side, 0.17 + 0.1 * i + (o.moss ? 0.03 * Math.sign(i) : 0)).setY(eye.y - 0.17 + 0.03 * i);
+    const up = rig.size > 0.6, gap = b.copy(rig.mouth).sub(eye).setY(0).dot(dir), d = clamp(gap - 0.12, 0.24, screen() ? 0.75 : 0.42) * (1 - 0.09 * (o.near || 0));
+    return out.copy(eye).addScaledVector(dir, d).addScaledVector(side, (screen() ? 0.24 : 0.17) * (i % 3 === 2 ? -1 : 1)).setY(eye.y - (screen() ? (up ? 0.22 : 0.3) : up ? 0.17 : 0.2) + (i % 3 === 1 ? (screen() ? 0.17 : 0.13) * (up ? 1 : -1) : 0)); // the second above or below the first, the third on the other side
   }
   const faceHim = (o, turn) => { o.mesh.lookAt(viewer()); o.mesh.rotateY(turn); }; // a heart (o.faces) only sways, so he never sees it edge on
   function take(o, h, all) { // all: whatever is still on it
@@ -37,8 +37,9 @@ export function createPresent({ things, rig, motes, snd, buzz, viewer, screen, s
     } else if (o.state === 'hover') {
       o.wait += dt; spot(o, a); if (!still() && !hands.some(h => h.on && h.tip.distanceTo(o.pos) < 0.25) && a.distanceTo(o.at) > (o.move ? 0.02 : 0.14 - 0.03 * (o.near || 0))) o.move = true; else o.move = false; if (o.move) o.at.lerp(a, Math.min(1, dt * 3)); // it follows him if he moves, but holds still when he reaches for it
       o.hop = Math.max(0, (o.hop || 0) - dt * 1.8); o.pos.lerp(a.copy(o.at).setY(o.at.y + Math.sin(clock * 2) * 0.012 + Math.sin(o.hop * Math.PI) * 0.05), Math.min(1, dt * 8)); if (o.faces) faceHim(o, Math.sin(o.wait * 1.8) * 0.3 + o.hop * 6.283); else o.mesh.rotation.y += dt * (1.2 + 8 * o.hop); size = SIZE * (1 + 0.1 * Math.sin(clock * 4) + 0.3 * o.hop);
-      if (o.spark < 0) { o.spark = 0.13; motes.puff(o.pos, { n: 1, color: o.color, speed: 0.05, size: 0.022, spread: 0.05, up: 0.12 }); motes.puff(b.copy(o.pos).setY(o.pos.y + size * 0.5), { n: 1, color: 0xfff2d8, speed: 0, size: size * 4, life: 0.7, spread: 0, up: 0 }); } // sparks, and a soft halo
-      if (o.wait > o.ring) { o.ring = o.wait + 3.5; chime(o, 0.35); }
+      o.away = clamp((o.away || 0) + (screen() && still() ? dt : -dt) * 4, 0, 1); size *= 1 - o.away; // out of the picture in a close-up, where it can't be taken; back right after
+      if (o.spark < 0 && !o.away) { o.spark = 0.13; motes.puff(o.pos, { n: 1, color: o.color, speed: 0.05, size: 0.022, spread: 0.05, up: 0.12 }); motes.puff(b.copy(o.pos).setY(o.pos.y + size * 0.5), { n: 1, color: 0xfff2d8, speed: 0, size: size * 4, life: 0.7, spread: 0, up: 0 }); } // sparks, and a soft halo
+      if (o.wait > o.ring && !o.away) { o.ring = o.wait + 3.5; chime(o, 0.35); }
     } else { // taken
       const t = Math.min(1, o.t / 0.7), k = t * t; goal(b); o.pos.lerpVectors(o.from, b, k); o.pos.y += Math.sin(k * Math.PI) * 0.08; o.mesh.rotation.y += dt * 14; size = THREE.MathUtils.lerp(SIZE * 1.25, SMALL * 0.7, t); if (o.spark < 0) { o.spark = 0.03; motes.puff(o.pos, { n: 1, color: o.color, speed: 0.04, size: 0.018 }); }
       if (t >= 1) { motes.puff(o.pos, { n: 10, color: o.color, speed: 0.25, size: 0.016 }); things.collect(o); return; }

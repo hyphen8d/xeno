@@ -8,21 +8,23 @@
 //   For fruit and the orb, an arrow on the card, drifting sparkles and the thing itself (things.beckon) show where to reach.
 import * as THREE from 'three';
 export const RANK = { grew: 5, mission: 4, wish: 3, day: 2, say: 1, word: 0 }; // most important first. say: anything else worth a card;  word: an explanation, which can wait (words.js)
+const WIDE = 400, FAR = 1.2; // the card on a screen, in pixels, so its small line is nearly as big as a button's; and the furthest it goes with Xeno, in metres
 const GATHER = 0.25, MOMENT = 1.5; // seconds: what comes this close together competes for the card; and an equal one may take over after this long
 export const HINTS = { egg: ['Warm The Egg', 'Hold Your Hands Close To It.'], pet: ['Pet Xeno', 'Find Its Favorite Spot.'], feed: ['Xeno Wants Light', 'Feed It A Glowing Fruit.'], orb: ['Xeno Wants To Play', 'Grab The Orb And Throw It.'],
   five: ['High Five!', 'Tap Its Paw.'], crystal: ['A Crystal For You!', 'Reach Out And Take It.'], moss: ['Xeno Dug Something Up!', 'Brush The Moss Off.'], blue: ['Xeno Can Float!', 'Throw The Orb High.'], gold: ['Xeno Is Super Fast!', 'Throw The Orb Far.'], come: ['Xeno Trusts You More', 'Hold Out Your Hand.'], maker: ['Wake Up The Maker', 'Drop In Crystals From The Jar.'],
   disc: ['Throw It Flat', 'It Glides A Long Way.'], ribbon: ['Play Tug!', 'Grab The Ribbon And Pull.'], wand: ['Make A Dot Of Light', 'Hold The Wand And Point.'] };
 const SCREEN = { egg: 'Press And Hold On It.', pet: 'Press And Drag On It.', feed: 'Drag A Glowing Fruit To Its Mouth.', orb: 'Drag The Orb And Flick Up.', come: 'Hold The Pointer Near It.', crystal: 'Tap It.', moss: 'Rub The Moss Off.', maker: 'Tap The Make Button.', disc: 'Drag It And Flick Up.', ribbon: 'Drag The Ribbon And Pull.', wand: 'Drag The Wand Around.' };
 const POINT = { feed: 'fruit', orb: 'orb', blue: 'orb', gold: 'orb', maker: 'maker' };
-export function createHint({ scene, save, snd, motes, things }) {
+export function createHint({ scene, save, snd, motes, things, screen = () => null }) {
   const seen = save.json('hints', {}) || {}, cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); m.renderOrder = 8; m.visible = false; scene.add(m);
   let now = null, next = null, t = 0, k = 0, card = null, age = 0, seenFor = 0, hold = 0, quiet = 9, mode = 'vr', wait = 0, dots = 0; let pend = null; const at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(); let placed = false, stale = false;
   function draw(a, b, arrow = 0) { g.clearRect(0, 0, 1024, 256); g.textAlign = 'center'; g.fillStyle = 'rgba(14,12,44,.8)'; g.strokeStyle = 'rgba(120,255,225,.75)'; g.lineWidth = 5; g.beginPath(); g.roundRect(8, 8, 1008, 240, 60); g.fill(); g.stroke(); if (arrow) { const x = arrow > 0 ? 948 : 76; g.fillStyle = '#7dffe0'; g.beginPath(); g.moveTo(x + arrow * 34, 128); g.lineTo(x - arrow * 22, 80); g.lineTo(x - arrow * 22, 176); g.fill(); } const wide = arrow ? 780 : 940; let s = 84; do { g.font = `${s}px "Lilita One", system-ui, sans-serif`; s -= 4; } while (g.measureText(a).width > wide); g.fillStyle = '#eafffa'; g.fillText(a, 512, b ? 118 : 156); if (b) { s = 50; do { g.font = `${s}px "Lilita One", system-ui, sans-serif`; s -= 3; } while (g.measureText(b).width > wide); g.fillStyle = '#7dffe0'; g.fillText(b, 512, 194); } tex.needsUpdate = true; }
   function place(dt, cam, face, home, big) { // just over a small one's head; under a big one's chin, where its horns can't hide the card
-    if (placed && !home) return; a.copy(face.p).sub(cam); const far = a.length(); a.divideScalar(far); up.set(0, 1, 0).addScaledVector(a, -a.y).normalize(); // up, as he sees it
-    const d = big ? Math.max(0.55, far - face.r * 1.8) : far, w = Math.min(0.62, 0.5 * d); b.copy(cam).addScaledVector(a, d).addScaledVector(up, big ? -(face.r * 1.2 * d / far + w * 0.25) : face.r * 1.25 + w * 0.15);
-    if (!placed || k < 0.05) at.copy(b); else at.lerp(b, Math.min(1, dt * 1.6)); placed = true; m.scale.setScalar(w);
+    a.copy(face.p).sub(cam); const far = a.length(); a.divideScalar(far); up.set(0, 1, 0).addScaledVector(a, -a.y).normalize(); // up, as he sees it
+    const d = Math.min(FAR, big ? Math.max(0.55, far - face.r * 1.8) : far), view = screen(), tan = view && Math.tan(view.fov * Math.PI / 360), w = view ? Math.min(WIDE, innerWidth * 0.92) * 2 * tan / innerHeight * d : Math.min(0.62, 0.5 * d); b.copy(cam).addScaledVector(a, d).addScaledVector(up, big ? -(face.r * 1.2 * d / far + w * 0.25) : face.r * 1.25 * d / far + w * 0.15);
+    if (view) { view.worldToLocal(b); if (b.z < -0.1) { const x = Math.max(0, -b.z * tan * view.aspect * 0.97 - w / 2); b.x = Math.max(-x, Math.min(x, b.x)); } view.localToWorld(b); } // never past the edge of the screen
+    if (!placed || k < 0.05) at.copy(b); else at.lerp(b, Math.min(1, dt * (home ? 1.6 : 1.1))); placed = true; m.scale.setScalar(w);
   }
   const tip = () => draw(HINTS[now][0], mode === 'vr' ? HINTS[now][1] : SCREEN[now] || HINTS[now][1], POINT[now] === 'fruit' ? -1 : POINT[now] ? 1 : 0);
   const api = {
