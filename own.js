@@ -38,7 +38,7 @@ export const JOBS = [  // one at a time; own.job is the one he is on. how: what 
 // Tricks (tricks.js) open with the Tug Ribbon, and teaching the first one is a Mission of its own, TEACH: it comes in before the third of JOBS or, for someone who was already
 // past that, next. It isn't in JOBS because own.job is a place in that list: this way older saves keep theirs, and how far they were with that Mission
 export const TRICKS = [ // in the order Xeno learns them. shape: what he draws (tricks.js)
-  { id: 'spin', name: 'Spin', shape: 'circle', icon: 'circle' }, { id: 'jump', name: 'Jump', shape: 'up', icon: 'up' },
+  { id: 'spin', name: 'Spin', shape: 'circle', icon: 'circle' }, // a save may still say how well it knew 'jump', a trick that is gone
   { id: 'lie', name: 'Lie Down', shape: 'down', icon: 'down' }, { id: 'roll', name: 'Roll Over', shape: 'side', icon: 'side' },
 ];
 export const TRIES = 3, ROUND = 3; // good tries until it knows one;  good ones that count like a fetch
