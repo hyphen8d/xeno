@@ -1,11 +1,11 @@
-// Xeno: tricks. He draws a shape in light and Xeno does the trick that belongs to it: a circle is a spin, a line up a jump, a line down
+// Xeno: tricks. He draws a shape in light and Xeno does the trick that belongs to it: a circle is a spin, a line down
 // lying down, a line sideways a roll. A new one Xeno has to learn: it gets it half right, he pets it for trying, and after TRIES good
 // tries it knows it for good. The shapes come one at a time, and nothing says which are still to come.
 //   const tricks = createTricks({ scene, camera, rig, snd, motes, buzz, hint, player, U, data, save, own, stroked, onGood, onOpen, clear })
 //        stroked() is he petting it right now;  onGood({ mission, done, name })  a good try counted;  onOpen(on);  clear(hand) false: this hand is busy with something else
 //   tricks.ready_      may he use it yet;  tricks.toggle()  tricks.open()  tricks.close()   tricks.on
 //   tricks.list()      the ones Xeno knows and the one it is learning: { id, name, icon, n, of };  tricks.tap(id)  shows that shape again
-//   tricks.down(ray)  tricks.trace(ray)  tricks.lift()   drawing on a screen;  tricks.key(n)  the shape draws itself (keys 1 to 4)
+//   tricks.down(ray)  tricks.trace(ray)  tricks.lift()   drawing on a screen;  tricks.key(n)  the shape draws itself (keys 1 to 3)
 //   tricks.petting     it waits for his thanks, so on a screen a drag over Xeno pets it instead of drawing
 //   tricks.update(dt, hands)   every frame; hands: in the headset, where a pinch draws
 //   ready, begin, run, drop    a game for mind.js, like ribbon.js
@@ -18,7 +18,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.Mat
 const NOTES = [1, 1.25, 1.5], IDLE = 75, AGAIN = 14;       // pitch of each good try;  seconds without drawing before Tricks closes by itself, and before Xeno shows the shape again
 const FAR = 0.8, AHEAD = 0.42;                             // how far off he draws, on a screen and in the headset (metres)
 const N = 72, G = 49, BACK = 0.55;                         // points in his line and in the faint shape;  how far a big Xeno steps back, so there is room (a small one stays on its pad)
-const SHAPE = { circle: (k) => [Math.sin(k * TAU), Math.cos(k * TAU)], up: (k) => [0, k * 2 - 1], down: (k) => [0, 1 - k * 2], side: (k) => [k * 2 - 1, 0] };
+const SHAPE = { circle: (k) => [Math.sin(k * TAU), Math.cos(k * TAU)], down: (k) => [0, 1 - k * 2], side: (k) => [k * 2 - 1, 0] };
 
 // What did he draw? pts: [[x, y], ...], y up. { shape: 'circle' | 'up' | 'down' | 'side' | null, dir: 1 | -1 }, or null when it is too small to be anything. A child draws it, so it is forgiving
 export function readShape(pts, small = 0.05) {
@@ -94,9 +94,6 @@ export function createTricks({ scene, camera, rig, snd, motes, buzz, hint, playe
     spin: { d: [2.4, 2.4, 1.5, 1.7], run(k, n, dt, kit) {
       const turn = n === 0 ? Math.PI * 0.9 * (ss(k, 0.05, 0.4) - ss(k, 0.62, 0.98)) : n === 1 ? TAU * (0.7 * ss(k, 0.02, 0.45) + 0.3 * ss(k, 0.6, 0.92)) : TAU * (n > 2 ? 2 : 1) * ss(k, 0.04, 0.92); rig.yaw -= (turn - k0) * dir; k0 = turn; want.wag = 0.8; want.fins = 0.9;
       if (n === 0 && k > 0.38 && k < 0.64) { want.headRoll = 0.35; if (!step) { step = 1; snd.say('curious'); } } else if (n === 1) { want.roll = Math.sin(t * 8) * 0.1; want.headRoll = Math.sin(t * 7) * 0.2; } else want.headRoll = 0; want.look = n === 0 && k > 0.35 && k < 0.7 ? look : null; } },
-    jump: { d: [1.9, 1.5, 1.6, 1.6], run(k, n, dt, kit) {
-      want.fins = 0.9; want.neck = -0.25; if (n === 0) { const q = Math.floor(t / 0.5); if (q > step - 1 && step < 3) { step = q + 1; rig.bump(step < 3 ? -2 : -1); snd.play('step', { at: rig.pos, power: 0.6 }); } want.pitch = -0.2 * Math.max(0, Math.sin(t / 0.5 * Math.PI)); if (k > 0.75) want.headRoll = 0.3; return; } // it bobs, and its paws stay on the floor
-      if (!step) { step = 1; if (n > 1 && kit.floaty()) kit.float(1.1); else kit.leap(rig.pos, n === 1 ? 0.12 : kit.big() || !player.vr ? 0.45 : 0.6, 0.22); } } }, // full of blue light it sails up
     lie: { d: [2, 2.3, 2.6, 2.6], run(k, n, dt, kit) {
       if (n === 0) { if (kit.big()) want.pitch = 0.42 * ss(k, 0, 0.2); else want.sit = 1; want.headRoll = k > 0.5 ? 0.35 : 0; want.wag = 0.7; return; } // sits, or bows. Is this it?
       const down = n === 1 ? k > 0.08 && k < 0.5 : k < 0.86; want.lie = down ? 1 : 0; want.lids = down ? 0.7 : 1.05; want.fins = down ? 0 : 0.9; want.wag = 0.6; want.smile = down ? 0.4 : 0; if (n === 1 && k > 0.5 && !step) { step = 1; rig.bump(1.2); snd.say('excited'); } } }, // up again far too soon
@@ -114,11 +111,11 @@ export function createTricks({ scene, camera, rig, snd, motes, buzz, hint, playe
   }
   function calm() { want.roll = want.pitch = want.sit = want.lie = want.neck = want.mouth = want.show = want.sway = want.whip = want.headRoll = want.smile = want.grin = 0; want.reach = null; want.paw = null; want.lids = 1; want.pupil = 0.9; want.fins = 0.6; want.wag = 0.5; want.wagSpeed = 9; want.look = look; }
   function run(dt, kit) {
-    if (!on && !kit.jumping() && phase !== 'try') return false; t += dt; if (!drawing) idle += dt; if (idle > IDLE) close();
+    if (!on && phase !== 'try') return false; t += dt; if (!drawing) idle += dt; if (idle > IDLE) close();
     const big = kit.big(), rest = kit.home(at); if (phase !== 'reward') rest.z -= big ? BACK : rig.size * (player.vr ? 0.65 : 0.45); /* room to draw, and to perform */ if (phase !== 'reward' || !stroked()) calm(); look.lerp(drawing ? tip : player.head, Math.min(1, dt * (drawing ? 9 : 5)));
     if (phase === 'come') { if ((kit.go(rest, 1.3 + rig.size * 1.4, dt, big ? 0.15 : 0.1) && kit.faceTo(player.head, dt, 5) < 0.2) || t > 9) go('wait'); return true; }
     if (phase === 'try') {
-      const n = Math.min(3, tries(now.id)), k = Math.min(1, t / HOW[now.id].d[n]); if (!kit.jumping()) kit.slow(dt); HOW[now.id].run(k, n, dt, kit); if (k < 1 || kit.jumping()) return true;
+      const n = Math.min(3, tries(now.id)), k = Math.min(1, t / HOW[now.id].d[n]); kit.slow(dt); HOW[now.id].run(k, n, dt, kit); if (k < 1) return true;
       tip2(0); if (n >= TRIES) { snd.say(Math.random() < 0.5 ? 'happy' : 'proud'); snd.play('glint', { at: rig.head, pitch: NOTES[round] }); motes.puff(rig.head, { n: 20, color: U.uGlow.value.getHex(), speed: 0.7, size: 0.02, spread: 0.1 }); kit.happy(0.1); tally(kit); go('glad'); } else { snd.say('call'); go('reward'); hint.want('praise'); } return true;
     }
     if (phase === 'reward') { // was that right? It comes to be petted for it, for as long as it takes
