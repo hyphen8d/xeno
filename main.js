@@ -27,7 +27,8 @@ import { createWarm } from './warm.js';
 import { RANK, createHint } from './hint.js';
 import { createWords } from './words.js';
 import { createPanel } from './panel.js';
-import { createMenu } from './menu.js';
+import { createMenu, growHTML } from './menu.js';
+import { cover } from './cover.js';
 import { createStatus } from './status.js';
 import { createBackup } from './backup.js';
 import { cardsNow, missionLive, petPart, petted, played, wishLive } from './help.js';
@@ -97,7 +98,7 @@ function sculptAhead() { if (!job && data.stage < TOP && !bodies[data.stage + 1]
 const dais = { z: ship.dais.z, r: ship.dais.r, height: 0.6, goal: 0.6 }, hands = createHands({ renderer, scene, dolly, camera }); hands.glow = U.uGlow.value;
 const ground = (x, z) => Math.hypot(x - ship.dais.x, z - dais.z) < dais.r ? dais.height : 0;
 const things = createThings({ scene, motes, snd: Snd, buzz: hands.buzz, ground }); things.solids = createSolids({ things, snd: Snd, motes }); things.pile.bind(data, () => own.s.spent); things.setCount(data.crystals); things.spent = () => things.count - own.left(); things.fling = (h, o) => fling(h, o); things.onCrystal = () => { save(); hint.done('crystal'); quests.nudge(); hud(); };
-const hint = createHint({ scene, save: Save, snd: Snd, motes, things, screen: () => (mode === 'screen' ? camera : null) }), player = { vr: false, eye: EYE.y, head: V().copy(EYE), hands: hands.list };
+const hint = createHint({ scene, save: Save, snd: Snd, motes, things, screen: () => (mode === 'screen' ? camera : null), corner: () => $('status').getBoundingClientRect() }), player = { vr: false, eye: EYE.y, head: V().copy(EYE), hands: hands.list };
 { let told = false; Save.onFail = () => { if (!told) told = hint.flash('Xeno Is Not Being Saved', 'Ask A Grown-Up To Check This Device.', { rank: RANK.mission, secs: 7 }); }; } // once a visit
 const mind = createMind({ rig, things, motes, snd: Snd, U, data, save, player, ground, dais, hint, buzz: hands.buzz, bodyFor, quick: Q.has('fast'), tell: (what, e) => { if (what === 'cuddle' && own.job()?.id === 'loom') warm.done(); quests.tell(what, e); }, wish: () => quests.wish(), onStage: (s) => { Snd.setGrowth((s - 1) / 3); setHeights(); mind.fits(); hud(); } });
 // what he owns: the Maker, its pegs, the glide disc, wishes and jobs
@@ -193,9 +194,10 @@ const call = (n) => { chose = time; if (n === 'bunk') view.sit(); else stations.
 const LEVELS = { voice: 1, sfx: 0.9, ship: 0.6 }; let muted = !!Save.json('sound', {})?.muted; function sound() { muted = !muted; Save.set('sound', { muted }); Snd.setLevels(muted ? { voice: 0, sfx: 0, ship: 0 } : LEVELS); hud(); }
 addEventListener('visibilitychange', () => { paused = document.hidden && mode === 'screen'; if (mode !== 'menu') Snd.pause(document.hidden); if (document.hidden && data.born && mode !== 'menu') { data.seen = Date.now(); save(); } if (!document.hidden && mode === 'screen') nextDay(); });
 addEventListener('keydown', (e) => { if (e.code !== 'Escape' || e.defaultPrevented) return; if (menu.page) menu.close(); else if (mode === 'screen') menu.open('home'); });
-if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { $('btnVR').hidden = $('btnVR').disabled = false; $('xrnote').textContent = 'Put the controllers down. Bare hands work best!'; } }).catch(() => {});
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { $('btnVR').hidden = $('btnVR').disabled = false; $('btnVR').after($('xrnote')); $('xrnote').textContent = 'Put the controllers down. Bare hands work best!'; } }).catch(() => {});
 const TROUBLE = { restored: "Xeno's save was damaged, so this is the last good copy.", lost: "A damaged save was put aside. Ask a grown-up before you go on.", full: "The game is not being saved. Ask a grown-up to check this device." };
-function card() { const s = STAGES[data.stage - 1]; $('trouble').textContent = TROUBLE[Save.trouble] || ''; $('sub').textContent = !data.born ? 'Something in this egg chose you. Wake it up.' : `Your ${s.name} is waiting for you.`; $('btnScreen').textContent = matchMedia('(pointer: coarse)').matches ? 'Play With Touch' : 'Play On Screen'; $('facts').innerHTML = data.born ? `<span><b>${s.name}</b>Size ${data.stage} Of ${Math.max(TOP, data.stage)}</span><span><b>${own.left()}</b>Crystals</span><span><b>Day ${dayNumber(data)}</b>Together</span>` : ''; }
+function card() { const s = STAGES[data.stage - 1]; $('trouble').textContent = TROUBLE[Save.trouble] || ''; $('sub').textContent = !data.born ? 'Something in this egg chose you.' : `Your ${s.name} is waiting for you.`; $('btnScreen').textContent = matchMedia('(pointer: coarse)').matches ? 'Play With Touch' : 'Play On Screen'; $('facts').innerHTML = data.born ? `<span>Day ${dayNumber(data)}</span><span class="grow">${growHTML(growth(data) && { ...growth(data), next: next() })}</span><span class="gem" role="img" aria-label="${own.left()} Crystals"><i></i>${own.left()}</span>` : ''; }
+let taken = 0; const measure = () => { const r = document.querySelector('.card').getBoundingClientRect(); if (r.width) taken = Math.min(0.6, r.right / innerWidth); }; measure(); addEventListener('resize', measure); // how much of the start screen the words take (cover.js)
 const next = () => { const s = data.stage < TOP && STAGES[data.stage]; return s ? s.name.toLowerCase() : ''; }, status = createStatus({ el: $('status'), onMission: () => menu.open('help', null, 'jobs') });
 function hud() {
   const l = lights(data), fed = data.born ? { n: l.n, of: l.of, color: '#' + (FOOD[l.food] || 0xcfc8ff).toString(16).padStart(6, '0') } : null;
@@ -218,7 +220,7 @@ function step(dt) {
   time += dt;
   if (mode === 'vr') { sticks(dt); hands.update(dt, 'vr'); camera.getWorldPosition(player.head); { const was = stature.ready; if (!view.sat) stature.update(dt, camera.position.y, mind.touched || hands.list.some(h => h.on && (h.holding || h.near))); if (!was && stature.ready) dais.height = dais.goal; } }
   else if (mode === 'screen') { screenHand(dt); hands.update(dt, 'screen'); player.head.copy(camera.position); }
-  else { const t = time * 0.12; camera.position.set(Math.sin(t) * 0.35, 1.25, 0.75); camera.lookAt(0, (data.stage > 2 ? 0.95 : 0.85) - (camera.aspect < 1 ? 0.55 : 0), -1); player.head.set(0.5, 1.3, 0.6); }
+  else { cover(camera, data.born ? data.stage : 0, time, taken); player.head.copy(camera.position); }
   // the dais slides to the right height, and sinks into the floor once Xeno has outgrown it
   const away = data.stage < 3 || rig.pos.y < 0.03 || Math.hypot(rig.pos.x, rig.pos.z - dais.z) > dais.r + 0.2; if (away) dais.height += clamp(dais.goal - dais.height, -dt * 0.25, dt * 0.25); if (data.stage >= 3 && dais.height > 0.02 && mode !== 'menu' && rig.pos.y > 0.05 && !rig.air && mind.state === 'home') mind.set('return'); ship.dais.setHeight(Math.max(0, dais.height));
   if (egg) { egg.at(0, dais.height, dais.z); egg.update(dt, time, mode === 'menu' ? [] : hands.list, hands.buzz); if (egg.done) { egg.remove(); egg = null; } }

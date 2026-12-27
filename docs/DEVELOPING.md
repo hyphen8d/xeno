@@ -50,6 +50,8 @@ Parked, still in the code: Titan, the fourth size (`TOP` in `care.js`; only `?st
 
 `signs.js` runs the floor ring, the size lamps and the door, on top of the room in `ship.js`. What is behind the door isn't decided, so nothing should hint at it.
 
+`cover.js` is where the start screen looks from: whoever is there fills the space beside the words, at every size (`SHOTS`). The logo is `assets/logo.svg` (the o is the egg) and the browser tab icon `assets/icon.svg`. The picture a shared link shows, `assets/share.jpg`, is taken in the game with `node tools/helpcards.cjs --readme share`.
+
 `status.js` is the small card at the top left of a screen. `growth()` in `care.js` counts the days it shows; the shapes of the sizes (`cub`, `prowler`) are in `icons.js`, traced from the models.
 
 `words.js` holds the one-time cards that say what a thing is (`WORDS`; for each Mission, `how` in `own.js` says what to do and `count` what is counted); `hint.js` holds the tips that say what to do. A new name in the game gets a card there, without naming the prize.

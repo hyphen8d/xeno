@@ -9,13 +9,14 @@
 import * as THREE from 'three';
 export const RANK = { grew: 5, mission: 4, wish: 3, day: 2, say: 1, word: 0 }; // most important first. say: anything else worth a card;  word: an explanation, which can wait (words.js)
 const WIDE = 400, FAR = 1.2; // the card on a screen, in pixels, so its small line is nearly as big as a button's; and the furthest it goes with Xeno, in metres
+const EDGE = 12, clamp = (v, to) => Math.max(-to, Math.min(to, v)); // pixels it keeps free around itself on a screen
 const GATHER = 0.25, MOMENT = 1.5; // seconds: what comes this close together competes for the card; and an equal one may take over after this long
 export const HINTS = { egg: ['Warm The Egg', 'Hold Your Hands Close To It.'], pet: ['Pet Xeno', 'Find Its Favorite Spot.'], feed: ['Xeno Wants Light', 'Feed It A Glowing Fruit.'], orb: ['Xeno Wants To Play', 'Grab The Orb And Throw It.'],
   five: ['High Five!', 'Tap Its Paw.'], crystal: ['A Crystal For You!', 'Reach Out And Take It.'], moss: ['Xeno Dug Something Up!', 'Brush The Moss Off.'], blue: ['Xeno Can Float!', 'Throw The Orb High.'], gold: ['Xeno Is Super Fast!', 'Throw The Orb Far.'], come: ['Xeno Trusts You More', 'Hold Out Your Hand.'], maker: ['Wake Up The Maker', 'Drop In Crystals From The Jar.'],
   disc: ['Throw It Flat', 'It Glides A Long Way.'], ribbon: ['Play Tug!', 'Grab The Ribbon And Pull.'], wand: ['Make A Dot Of Light', 'Hold The Wand And Point.'] };
 const SCREEN = { egg: 'Press And Hold On It.', pet: 'Press And Drag On It.', feed: 'Drag A Glowing Fruit To Its Mouth.', orb: 'Drag The Orb And Flick Up.', come: 'Hold The Pointer Near It.', crystal: 'Tap It.', moss: 'Rub The Moss Off.', maker: 'Tap The Make Button.', disc: 'Drag It And Flick Up.', ribbon: 'Drag The Ribbon And Pull.', wand: 'Drag The Wand Around.' };
 const POINT = { feed: 'fruit', orb: 'orb', blue: 'orb', gold: 'orb', maker: 'maker' };
-export function createHint({ scene, save, snd, motes, things, screen = () => null }) {
+export function createHint({ scene, save, snd, motes, things, screen = () => null, corner = () => null }) {
   const seen = save.json('hints', {}) || {}, cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); m.renderOrder = 8; m.visible = false; scene.add(m);
   let now = null, next = null, t = 0, k = 0, card = null, age = 0, seenFor = 0, hold = 0, quiet = 9, mode = 'vr', wait = 0, dots = 0; let pend = null; const at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(); let placed = false, stale = false;
@@ -23,8 +24,14 @@ export function createHint({ scene, save, snd, motes, things, screen = () => nul
   function place(dt, cam, face, home, big) { // just over a small one's head; under a big one's chin, where its horns can't hide the card
     a.copy(face.p).sub(cam); const far = a.length(); a.divideScalar(far); up.set(0, 1, 0).addScaledVector(a, -a.y).normalize(); // up, as he sees it
     const d = Math.min(FAR, big ? Math.max(0.55, far - face.r * 1.8) : far), view = screen(), tan = view && Math.tan(view.fov * Math.PI / 360), w = view ? Math.min(WIDE, innerWidth * 0.92) * 2 * tan / innerHeight * d : Math.min(0.62, 0.5 * d); b.copy(cam).addScaledVector(a, d).addScaledVector(up, big ? -(face.r * 1.2 * d / far + w * 0.25) : face.r * 1.25 * d / far + w * 0.15);
-    if (view) { view.worldToLocal(b); if (b.z < -0.1) { const x = Math.max(0, -b.z * tan * view.aspect * 0.97 - w / 2); b.x = Math.max(-x, Math.min(x, b.x)); } view.localToWorld(b); } // never past the edge of the screen
-    if (!placed || k < 0.05) at.copy(b); else at.lerp(b, Math.min(1, dt * (home ? 1.6 : 1.1))); placed = true; m.scale.setScalar(w);
+    if (view) inside(b, view, tan, corner());
+    if (!placed || k < 0.05) at.copy(b); else at.lerp(b, Math.min(1, dt * (home ? 1.6 : 1.1))); placed = true; m.scale.setScalar(view ? inside(at, view, tan) : w); // also on its way there, while the view turns
+  }
+  function inside(p, view, tan, box) { // keeps the card on the screen, and clear of box, the card in the corner. Returns how wide it is there
+    view.worldToLocal(p); p.z = Math.min(p.z, -0.3); const px = -p.z * 2 * tan / innerHeight, wide = Math.min(WIDE, innerWidth * 0.92), high = wide / 4, x = Math.max(0, (innerWidth - wide) / 2 - EDGE), y = Math.max(0, (innerHeight - high) / 2 - EDGE); // px: one pixel, in metres, that far away
+    p.x = clamp(p.x / px, x); p.y = clamp(p.y / px, y);
+    if (box?.width && p.x - wide / 2 < box.right - innerWidth / 2 + EDGE && p.y + high / 2 > innerHeight / 2 - box.bottom - EDGE) { const beside = box.right - innerWidth / 2 + EDGE + wide / 2; if (beside <= x) p.x = beside; else p.y = innerHeight / 2 - box.bottom - EDGE - high / 2; } // beside it, or under it where there is no room
+    p.x *= px; p.y *= px; view.localToWorld(p); return wide * px;
   }
   const tip = () => draw(HINTS[now][0], mode === 'vr' ? HINTS[now][1] : SCREEN[now] || HINTS[now][1], POINT[now] === 'fruit' ? -1 : POINT[now] ? 1 : 0);
   const api = {
@@ -39,7 +46,7 @@ export function createHint({ scene, save, snd, motes, things, screen = () => nul
     update(dt, cam, face, home, big) {
       t += dt; wait -= dt; hold -= dt; quiet += dt; if (card) { age += dt; if (m.visible) seenFor += dt; /* the Maker's close-up hides it */ if (age >= card.secs || (pend && hold <= 0)) { const c = card; card = null; quiet = 0; wait = pend ? 0 : 0.4; stale = !!now; c.end?.(seenFor > c.secs * 0.6); } } else if (pend) { if (hold <= 0 && wait <= 0 && k < 0.05) { card = pend; pend = null; age = seenFor = 0; draw(card.text, card.sub); snd.play('scan', { vol: 0.35 }); } } else if (next && !now && wait <= 0) { now = next; next = null; tip(); t = 0; if (POINT[now]) api.onShow?.(POINT[now]); }
       if (stale && k < 0.05) { stale = false; if (now) tip(); } // the message is gone: back to the tip it covered
-      const on = !!card || (now && !stale && !pend && t < 25); if (now && t >= 25 && !card) { now = null; wait = 0.6; } k += ((on ? 1 : 0) - k) * Math.min(1, dt * 7); m.visible = k > 0.02; m.material.opacity = k; place(dt, cam, face, home, big); m.position.copy(at); m.position.y += (1 - k) * -0.04 + Math.sin(t * 1.2) * 0.006; m.lookAt(cam.x, cam.y, cam.z);
+      const on = !!card || (now && !stale && !pend && t < 25); if (now && t >= 25 && !card) { now = null; wait = 0.6; } k += ((on ? 1 : 0) - k) * Math.min(1, dt * 7); m.visible = k > 0.02; m.material.opacity = k; place(dt, cam, face, home, big); m.position.copy(at); m.position.y += (1 - k) * -0.04 + Math.sin(t * 1.2) * 0.006; if (screen()) screen().getWorldQuaternion(m.quaternion); else m.lookAt(cam.x, cam.y, cam.z); /* flat on a screen, so it is as wide at the edge as in the middle */
       const o = api.target; things.beckon = o ? o.kind : null; if (o) { dots += dt; if (dots > 0.09) { dots = 0; const q = (t * 0.6) % 1.5; if (q < 1) { a.lerpVectors(face.p, o.pos, q); a.y += Math.sin(q * Math.PI) * 0.12; motes.puff(a, { n: 3, color: o.color, speed: 0.05, size: 0.045, life: 0.9, spread: 0.012 }); } } }
     } };
   return api;
