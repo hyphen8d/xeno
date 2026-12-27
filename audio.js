@@ -223,6 +223,7 @@ function createAudio() {
     gift(o) { const g = spot(o, 2); puff(g, 'bandpass', 600, 2400, 0.3, 0.3, 0, 1, 0.1); note(g, 'sine', 180, 520, 0.12, 0.35, 0.36); BELLS.forEach((f, i) => bell(g, f, 0.7, 0.11, 0.45 + i * 0.055)); },
     // his bunk (bunkfx.js): one tube of the wind chime, and one tooth of the music box. pitch 1 = A5; wait: so many seconds from now
     chime(o) { const g = spot(o, 3 + o.wait), v = 0.05 + 0.09 * o.power; note(g, 'sine', 880, 880, 2.4, v, o.wait); note(g, 'sine', 880 * 2.76, 880 * 2.75, 0.9, v * 0.4, o.wait); note(g, 'sine', 880 * 5.4, 880 * 5.4, 0.25, v * 0.15, o.wait); },
+    jingle(o) { const g = spot(o, 0.8), f = deep(2350, 1500) * rnd(0.99, 1.01), v = 0.02 + 0.05 * o.power; note(g, 'sine', f, f, 0.42, v, 0, 0.002); note(g, 'sine', f * 2.42, f * 2.41, 0.2, v * 0.45, 0, 0.002); note(g, 'sine', f * 1.007, f * 1.007, 0.3, v * 0.5, 0.045, 0.002); puff(g, 'highpass', 6000, 5200, 0.012, v * 0.8); }, // the little bells on the Bell Collar
     tooth(o) { const g = spot(o, 1.7 + o.wait), v = 0.16 * o.power; note(g, 'sine', 880, 880, 1.4, v, o.wait, 0.003); note(g, 'triangle', 1760, 1760, 0.5, v * 0.22, o.wait, 0.002); note(g, 'sine', 880 * 4.1, 880 * 4.1, 0.09, v * 0.25, o.wait, 0.001); },
     button(o) { const g = spot(o, 0.4); note(g, 'triangle', 440, 440, 0.05, 0.25); note(g, 'sine', 659.3, 659.3, 0.12, 0.25, 0.04); },
     door(o) { const g = spot(o, 1.6); puff(g, 'bandpass', 2200, 700, 0.5, 0.35, 0, 0.8, 0.05); note(g, 'triangle', 90, 140, 0.6, 0.18, 0.05, 0.15); note(g, 'sine', 130, 65, 0.18, 0.35, 0.75); },

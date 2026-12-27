@@ -11,6 +11,7 @@
 //   rig.onStep = (paw, speed) => {}
 //   rig.add                       small touches on top of the pose: { fins: 0.1 } (manners.js owns it)
 //   rig.skin  rig.tongue         the body's mesh, and the tongue on its jaw bone (meal.js moves it)
+//   rig.rest(i)                   where bone i is on the resting body
 //   rig.press = true              crouch, ready to spring;  rig.bump(v) pushes the body down (v < 0) and lets it bounce back
 //   rig.tumble = angle            rolled over sideways on the floor, 2 pi is all the way round (tricks.js)
 //   rig.place(bone, x, y, z, out) a spot fixed to a bone, for want.paw = { n: 'FL', p }: a paw held there instead of on the floor (and e, if set: which way its elbow points)
@@ -166,7 +167,7 @@ export function createRig({ scene, U }) {
   }
   const lids0 = new THREE.Color();
   const rig = { group, tintLids(c) { lids0.set(0x2297a3).lerp(new THREE.Color(0x1a4d80), A.a); lidMat.color.copy(c || lids0); underMat.color.copy(lidMat.color); }, pos: V(), yaw: 0, size: 0.3, vel, vy: 0, air: false, swim: false, clear: 0, want, now, mouth, grip, head, balls, bones, I, wear, update, onStep: null, short: 0, get anatomy() { return A; }, get headBone() { return bones[I.head]; }, get skin() { return mesh; }, get tongue() { return tongue; },
-    pose(o) { Object.assign(want, { ...WANT, look: want.look, reach: null }, o); }, snap() { for (const f of feet) { f.fresh = true; f.held = f.heldV = 0; } lastYaw = rig.yaw; Object.assign(now, want); for (const k in speedOf) speedOf[k] = 0; sink = sinkV = crouch = crouchV = surge = pace = bank = 0; },
+    pose(o) { Object.assign(want, { ...WANT, look: want.look, reach: null }, o); }, rest: (i) => rest[i], snap() { for (const f of feet) { f.fresh = true; f.held = f.heldV = 0; } lastYaw = rig.yaw; Object.assign(now, want); for (const k in speedOf) speedOf[k] = 0; sink = sinkV = crouch = crouchV = surge = pace = bank = 0; },
     add, tumble: 0, press: false, bump(v) { sinkV += v; }, place(n, x, y, z, o) { return o.set(x, y, z).applyQuaternion(q[I[n]]).add(p[I[n]]); } };
   return rig;
 }

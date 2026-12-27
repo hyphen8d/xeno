@@ -3,14 +3,14 @@
 // Crystals: pet.crystals is every crystal ever collected and never goes down. What he drops into the Maker is counted in own.spent,
 //   so what he has left is the difference. The Maker keeps what he dropped in (own.bank) until it makes something with it.
 // Things for his own bunk (GOODS) are made the same way and count in own.items too; bunk.js keeps which of them is out.
-// Fruit, hats, collars and plain skins are bought. Toys come from Missions. Nothing is random, sold out or taken away.
+// Fruit, headbands, collars and plain skins are bought. Toys come from Missions. Nothing is random, sold out or taken away.
 export const CATALOG = [
-  { id: 'goggles', name: 'Pilot Goggles', slot: 'hat', price: 5 },
-  { id: 'cap', name: "Captain's Cap", slot: 'hat', price: 8 },
+  { id: 'antenna', name: 'Antenna Band', slot: 'hat', price: 5 },
   { id: 'collar', name: 'Glow Collar', slot: 'neck', price: 5 },
   { id: 'scarf', name: 'Star Scarf', slot: 'neck', price: 8 },
-  { id: 'reef', name: 'Reef Skin', slot: 'skin', price: 8 },
-  { id: 'ember', name: 'Ember Skin', slot: 'skin', price: 12 },
+  { id: 'bells', name: 'Bell Collar', slot: 'neck', price: 8, rings: true },
+  { id: 'frost', name: 'Frost Skin', slot: 'skin', price: 12 },
+  { id: 'galaxy', name: 'Galaxy Skin', slot: 'skin', price: 15 },
 ];
 export const GOODS = [ // one place in the bunk each (bunkplaces.js); does: what it says in the shop
   { id: 'quilt', name: 'Star Quilt', slot: 'bed', price: 0, does: 'Soft Enough For Two.' },
@@ -22,13 +22,13 @@ export const GOODS = [ // one place in the bunk each (bunkplaces.js); does: what
   { id: 'lens', name: 'Picture Lens', slot: 'frame', price: 8, does: 'Takes A Picture Of Xeno.' },
 ];
 export const SHELVES = [ // how the Maker's things are sorted: who it is for, then where it goes (the slot). icon: icons.js
-  { id: 'hat', who: 'xeno', name: 'Hats', icon: 'wear' }, { id: 'neck', who: 'xeno', name: 'Neck', icon: 'neck' }, { id: 'skin', who: 'xeno', name: 'Skins', icon: 'skin' },
+  { id: 'hat', who: 'xeno', name: 'Head', icon: 'wear' }, { id: 'neck', who: 'xeno', name: 'Neck', icon: 'neck' }, { id: 'skin', who: 'xeno', name: 'Skins', icon: 'skin' },
   { id: 'bed', who: 'you', name: 'Bed', icon: 'bed' }, { id: 'lamp', who: 'you', name: 'Lamp', icon: 'lamp' }, { id: 'shelf', who: 'you', name: 'Shelf', icon: 'shelf' }, { id: 'hook', who: 'you', name: 'Hook', icon: 'hook' }, { id: 'frame', who: 'you', name: 'Frame', icon: 'frame' },
 ];
 export const WHO = [{ id: 'xeno', name: 'For Xeno', icon: 'xeno' }, { id: 'you', name: 'For You', icon: 'bunk' }];
 export const forYou = (it) => GOODS.includes(it), onShelf = (id) => [...CATALOG, ...GOODS].filter(it => it.slot === id);
 export const WAKE = 3; // crystals that start the Maker
-export const FREE = 'Your First Hat Is Free.'; // on the Maker's card and sign until he has made it
+export const FREE = 'The Antenna Band Is Free.'; // on the Maker's card and sign until he has made it
 export const JOBS = [  // one at a time; own.job is the one he is on. how: what to do, for someone who has never played;  count: what is counted, as in '1 Of 4 Glows'
   { id: 'maker', name: 'Start The Maker', need: WAKE },
   { id: 'air', name: 'Catch In The Air', need: 5, how: 'Feed Xeno Blue Fruit, Then Throw High.', count: 'Air Catches', toy: 'disc' },
