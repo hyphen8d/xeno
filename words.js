@@ -13,6 +13,7 @@ export const WORDS = {
   empty: ['Xeno Is Out Of Light', 'Feed Xeno First To Grow A Crystal.'],
   crystal: ['Your First Crystal!', 'Three Can Wake Something On The Ship.'],
   maker: ['Meet The Maker', 'It Turns Crystals Into Gear For Xeno.'],
+  swap: ['The Maker Has New Things', 'Your Old Gear Was Traded In.'], // save.js, schema 5
   jobs: ['The Ship Needs Your Help', 'Every Mission Earns You Something.'],
 };
 const AFTER = { feed: 'light', crystal: 'crystal' }; // the first time he follows this tip, he is told that word. Someone who has long done it isn't
@@ -20,8 +21,8 @@ const READ = 5, CALM = 1.5; // seconds a card stays, and how long the card must 
 
 export function createWords({ hint, own, calm, lit }) {
   let wait = [], out = null; const key = (n) => 'word-' + n, tell = (n, card = WORDS[n]) => { if (!hint.knows(key(n)) && !wait.some(w => w.n === n)) { wait.push({ n, card }); if (WORDS[n]) hint.owe(n, true); } };
-  const fits = (n) => (n === 'light' ? lit() : n === 'empty' ? !lit() : true), done = (n) => { hint.done(key(n)); hint.owe(n, false); wait = wait.filter(w => w.n !== n); }; // a late one still has to be true
-  const recall = () => { for (const n in WORDS) if (hint.owes(n)) tell(n); }; recall();
+  const fits = (n) => (n === 'light' ? lit() : n === 'empty' ? !lit() : n === 'swap' ? own.s.swapped : true), done = (n) => { hint.done(key(n)); hint.owe(n, false); wait = wait.filter(w => w.n !== n); }; // a late one still has to be true
+  const recall = () => { for (const n in WORDS) if (hint.owes(n)) tell(n); if (own.s.swapped) tell('swap'); }; recall();
   hint.onDone = (n) => { if (AFTER[n]) tell(AFTER[n]); };
   return {
     tell, clear() { wait = []; out = null; recall(); },
